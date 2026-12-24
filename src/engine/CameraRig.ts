@@ -89,6 +89,18 @@ export class CameraRig {
     this.setPreset(this.preset, false);
   }
 
+  /** 礼盒开启转场时的丝滑微推镜入场：略微俯视拉远后柔缓滑向封面最佳机位 */
+  playIntroGlide(): void {
+    this.distance = Math.min(this.maxDistance, this.desiredDistance * 1.13);
+    this.polar = THREE.MathUtils.clamp(
+      this.desiredPolar - THREE.MathUtils.degToRad(5.5),
+      this.minPolar,
+      this.maxPolar,
+    );
+    this.azimuth = this.desiredAzimuth - THREE.MathUtils.degToRad(5);
+    this.applyCameraTransform();
+  }
+
   orbitBy(deltaAzimuthRad: number, deltaPolarRad: number): void {
     this.desiredAzimuth += deltaAzimuthRad;
     this.desiredPolar = THREE.MathUtils.clamp(

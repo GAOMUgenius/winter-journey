@@ -40,6 +40,27 @@ body,
   height: 100%;
 }
 
+.book-shell.is-preloading .top-bar,
+.book-shell.is-preloading .orbit-badge,
+.book-shell.is-preloading .bottom-dock {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.book-shell.is-preloading .bottom-dock {
+  transform: translateX(-50%) translateY(10px);
+}
+
+.book-shell.is-revealed .top-bar,
+.book-shell.is-revealed .orbit-badge,
+.book-shell.is-revealed .bottom-dock {
+  opacity: 1;
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+
 .canvas-stage {
   position: absolute;
   inset: 0;
@@ -382,5 +403,802 @@ body,
   }
   .dot-btn.current .dot-name {
     display: inline;
+  }
+}
+
+/* ==========================================================================
+   开场绘本加载与圣诞礼盒拆封幕布（小红花扒进度条 + 摇晃拐杖糖 + 掀盖圣诞礼盒）
+   ========================================================================== */
+
+.preloader-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, #fdf9f0 0%, #f5ecdc 52%, #e8dac2 100%);
+  transition:
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.preloader-curtain.phase-revealing {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+/* 复古双金线精装画框（与立体书 3D 精装封面一脉相承） */
+.preloader-frame-outer {
+  position: absolute;
+  inset: 18px;
+  border: 1.5px solid rgba(182, 134, 62, 0.44);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.preloader-frame-inner {
+  position: absolute;
+  inset: 26px;
+  border: 1px solid rgba(182, 134, 62, 0.22);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* 飘落微雪与暖金星尘 */
+.preloader-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.preloader-mote {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.88);
+  box-shadow: 0 0 8px rgba(255, 250, 238, 0.7);
+  animation: preloaderSnowFall linear infinite;
+}
+
+.preloader-mote.is-gold {
+  background: rgba(226, 178, 86, 0.72);
+  box-shadow: 0 0 10px rgba(226, 178, 86, 0.55);
+}
+
+@keyframes preloaderSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(var(--drift, 16px), 104vh, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+/* 顶部绘本书名 */
+.preloader-header {
+  position: absolute;
+  top: clamp(36px, 9vh, 78px);
+  text-align: center;
+  z-index: 4;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.preloader-curtain.phase-unboxing .preloader-header,
+.preloader-curtain.phase-revealing .preloader-header {
+  opacity: 0.55;
+  transform: translateY(-6px);
+}
+
+.preloader-title-zh {
+  font-size: clamp(16px, 2.6vw, 22px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.preloader-title-en {
+  margin-top: 4px;
+  font-family: var(--font-en);
+  font-style: italic;
+  font-size: clamp(13px, 1.9vw, 17px);
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+/* 中央双幕重合舞台 */
+.preloader-center-stage {
+  position: relative;
+  width: min(86vw, 450px);
+  height: 310px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+}
+
+/* ---------- 第一幕：小红花扒进度条 + 摇晃拐杖糖 ---------- */
+.loader-bar-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.46s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.loader-bar-stage.is-active {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.loader-bar-stage.is-exiting {
+  opacity: 0;
+  transform: scale(0.78) translateY(10px);
+  pointer-events: none;
+}
+
+/* 小红花漏头、小爪扒在进度条上沿 */
+.kitty-peek-anchor {
+  position: relative;
+  z-index: 6;
+  margin-bottom: -15px;
+  transform-origin: 50% 92%;
+  transform: rotate(var(--gaze-deg, 0deg));
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+
+.kitty-peek-img {
+  display: block;
+  width: 140px;
+  height: auto;
+  filter: drop-shadow(0 5px 10px rgba(78, 56, 34, 0.16));
+  transform-origin: 50% 92%;
+  animation: kittyPeekBob 2.6s ease-in-out infinite;
+}
+
+.loader-bar-stage.is-exiting .kitty-peek-img {
+  animation: kittyHappyHop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes kittyPeekBob {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scaleY(1.015);
+  }
+}
+
+@keyframes kittyHappyHop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-16px) scale(1.05);
+  }
+  100% {
+    transform: translateY(8px) scale(0.86);
+  }
+}
+
+/* 水彩暖羊皮纸进度条 */
+.progress-track-wrap {
+  position: relative;
+  width: 100%;
+  padding: 2px 0;
+  z-index: 5;
+}
+
+.progress-track {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #eadbc2 0%, #f5ebda 100%);
+  border: 1.8px solid rgba(102, 76, 52, 0.58);
+  box-shadow:
+    inset 0 2px 5px rgba(84, 58, 34, 0.16),
+    0 5px 16px rgba(92, 66, 38, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b54544 0%, #cd6152 54%, #dfa64c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.55);
+  overflow: hidden;
+  transition: width 0.06s linear;
+}
+
+/* 温和流动的薄荷红金斜纹水彩微光 */
+.progress-shimmer {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 248, 234, 0.24) 0px,
+    rgba(255, 248, 234, 0.24) 9px,
+    transparent 9px,
+    transparent 18px
+  );
+  background-size: 25.45px 25.45px;
+  animation: progressStripeGlide 1.1s linear infinite;
+}
+
+@keyframes progressStripeGlide {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 25.45px 0;
+  }
+}
+
+.progress-goal-star {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 11px;
+  color: rgba(184, 132, 46, 0.72);
+  pointer-events: none;
+}
+
+/* 进度条头部：摇摇晃晃的圣诞拐杖糖 + 星光尾迹（精准锚定在条头高度，绝不挡住小红花脸蛋） */
+.candy-cane-rider {
+  position: absolute;
+  bottom: -4px;
+  z-index: 9;
+  transform: translateX(-44%);
+  pointer-events: none;
+  will-change: left;
+}
+
+.candy-cane-img {
+  display: block;
+  height: 64px;
+  width: auto;
+  transform-origin: 36% 94%;
+  filter: drop-shadow(0 4px 7px rgba(78, 52, 30, 0.24));
+  animation: candyCaneWiggle 0.88s ease-in-out infinite;
+}
+
+.loader-bar-stage.is-exiting .candy-cane-img {
+  animation: candyCaneFinishPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes candyCaneWiggle {
+  0%,
+  100% {
+    transform: rotate(-15deg) translateY(0px);
+  }
+  25% {
+    transform: rotate(3deg) translateY(-4.5px);
+  }
+  50% {
+    transform: rotate(17deg) translateY(-0.5px);
+  }
+  75% {
+    transform: rotate(-1deg) translateY(-4.5px);
+  }
+}
+
+@keyframes candyCaneFinishPop {
+  0% {
+    transform: rotate(0deg) translateY(0) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(24deg) translateY(-22px) scale(1.16);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(42deg) translateY(-32px) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* 拐杖糖前行时身后散落的小金星 */
+.cane-sparkle {
+  position: absolute;
+  left: -10px;
+  bottom: 12px;
+  color: var(--gold-bright);
+  font-size: 11px;
+  text-shadow: 0 0 6px rgba(236, 186, 78, 0.75);
+  animation: caneSparkleTrail 0.95s ease-out infinite;
+}
+
+.cane-sparkle.s2 {
+  left: -18px;
+  bottom: 24px;
+  font-size: 9px;
+  animation-delay: 0.32s;
+}
+
+.cane-sparkle.s3 {
+  left: -6px;
+  bottom: 34px;
+  font-size: 10px;
+  animation-delay: 0.62s;
+}
+
+@keyframes caneSparkleTrail {
+  0% {
+    transform: translate(4px, 0) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-22px, -16px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+/* 进度条下方文案与百分比 */
+.progress-meta {
+  width: 100%;
+  margin-top: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.progress-caption-zh {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.progress-percent {
+  font-family: var(--font-en);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--berry);
+  min-width: 48px;
+  text-align: right;
+}
+
+.progress-caption-en {
+  width: 100%;
+  margin-top: 3px;
+  padding: 0 4px;
+  font-family: var(--font-en);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-align: left;
+}
+
+/* ---------- 第二幕：水彩圣诞礼盒弹跳登场 → 轻颤蓄力 → 掀盖星光绽放 ---------- */
+.gift-unbox-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.gift-unbox-stage.is-visible {
+  opacity: 1;
+}
+
+.gift-ambient-halo {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(248, 210, 122, 0.55) 0%,
+    rgba(235, 178, 86, 0.2) 45%,
+    rgba(235, 178, 86, 0) 72%
+  );
+  transform: scale(0.5);
+  opacity: 0;
+  transition: transform 0.6s ease, opacity 0.6s ease;
+}
+
+.gift-unbox-stage.is-visible .gift-ambient-halo {
+  transform: scale(1);
+  opacity: 0.85;
+}
+
+.gift-unbox-stage.is-opening .gift-ambient-halo {
+  transform: scale(1.65);
+  opacity: 1;
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s, opacity 0.6s ease 0.3s;
+}
+
+/* 盒盖打开瞬间的柔化暖金光雾（纯圆形径向羽化+高斯模糊，彻底消除矩形裁切边！） */
+.gift-open-beam {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 280px;
+  height: 280px;
+  margin-left: -140px;
+  margin-top: -175px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(255, 240, 184, 0.92) 0%,
+    rgba(244, 194, 92, 0.44) 36%,
+    rgba(244, 194, 92, 0) 68%
+  );
+  filter: blur(14px);
+  transform-origin: 50% 68%;
+  transform: scale(0.25);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.gift-unbox-stage.is-opening .gift-open-beam {
+  animation: giftBeamRise 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.34s forwards;
+}
+
+@keyframes giftBeamRise {
+  0% {
+    transform: scale(0.25) translateY(20px);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.06) translateY(-10px);
+    opacity: 0.96;
+  }
+  100% {
+    transform: scale(1.42) translateY(-28px);
+    opacity: 0.72;
+  }
+}
+
+/* 严丝合缝拆分的双层水彩圣诞礼盒 */
+.gift-box-assembly {
+  position: relative;
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+  transform: scale(0.32) translateY(28px);
+  opacity: 0;
+}
+
+.gift-unbox-stage.is-visible .gift-box-assembly {
+  animation: giftSpringIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.gift-unbox-stage.is-opening .gift-box-assembly {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  animation: giftAnticipationWiggle 0.36s ease-in-out forwards;
+}
+
+@keyframes giftSpringIn {
+  0% {
+    transform: scale(0.34) translateY(28px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes giftAnticipationWiggle {
+  0% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.06, 0.93) rotate(-4.5deg);
+  }
+  55% {
+    transform: scale(0.96, 1.05) rotate(4.8deg);
+  }
+  82% {
+    transform: scale(1.08, 0.91) rotate(-2.4deg);
+  }
+  100% {
+    transform: scale(1.05, 0.94) rotate(0deg);
+  }
+}
+
+.gift-lid-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 7;
+  margin-bottom: -1px;
+  transform-origin: 50% 90%;
+  will-change: transform, opacity;
+}
+
+.gift-lid-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 10px rgba(78, 46, 30, 0.18));
+}
+
+.gift-unbox-stage.is-opening .gift-lid-wrap {
+  animation: giftLidFlyOpen 0.98s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+}
+
+@keyframes giftLidFlyOpen {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  14% {
+    transform: translate3d(0, 4px, 0) rotate(-3deg) scale(1.03, 0.96);
+    opacity: 1;
+  }
+  58% {
+    transform: translate3d(26px, -112px, 0) rotate(21deg) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(42px, -142px, 0) rotate(28deg) scale(1.02);
+    opacity: 0.12;
+  }
+}
+
+/* 礼盒接缝暖金光缝 */
+.gift-seam-glow {
+  position: relative;
+  z-index: 6;
+  width: 84%;
+  height: 4px;
+  margin-top: -2px;
+  margin-bottom: -2px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff8de 0%, #f5c35b 62%, transparent 100%);
+  box-shadow: 0 0 18px 5px rgba(248, 206, 108, 0.92);
+  opacity: 0;
+}
+
+.gift-unbox-stage.is-opening .gift-seam-glow {
+  animation: giftSeamFlash 0.95s ease-out 0.16s forwards;
+}
+
+@keyframes giftSeamFlash {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+  26% {
+    opacity: 1;
+    transform: scaleX(1.08) scaleY(1.8);
+  }
+  65% {
+    opacity: 0.9;
+    transform: scaleX(1.22) scaleY(3.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.5) scaleY(4);
+  }
+}
+
+.gift-body-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 5;
+  transform-origin: 50% 100%;
+}
+
+.gift-body-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 16px rgba(78, 46, 30, 0.2));
+}
+
+.gift-unbox-stage.is-opening .gift-body-wrap {
+  animation: giftBodyRecoil 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.34s forwards;
+}
+
+@keyframes giftBodyRecoil {
+  0% {
+    transform: scale(1.06, 0.93);
+  }
+  38% {
+    transform: scale(0.96, 1.05);
+  }
+  70% {
+    transform: scale(1.02, 0.99);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.gift-ground-shadow {
+  width: 146px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(90, 62, 36, 0.26) 0%, rgba(90, 62, 36, 0) 72%);
+  z-index: 2;
+}
+
+/* 盒口绽放的 19 枚暖金星光与雪花粒子（精准锚定在盒口接缝 y=42.5%） */
+.gift-burst-layer {
+  position: absolute;
+  left: 50%;
+  top: 42.5%;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.burst-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+}
+
+.burst-particle.is-star {
+  color: #cf8a1d;
+  text-shadow:
+    0 0 8px rgba(246, 194, 78, 0.92),
+    0 1px 2px rgba(132, 78, 18, 0.25);
+}
+
+.burst-particle.is-snow {
+  color: #c85654;
+  text-shadow: 0 0 6px rgba(255, 245, 228, 0.85);
+}
+
+.burst-particle.is-dot {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0%, #de9928 76%);
+  box-shadow: 0 0 10px rgba(232, 168, 52, 0.85);
+}
+
+.gift-unbox-stage.is-opening .burst-particle {
+  animation: giftStarburst 1.08s cubic-bezier(0.16, 1, 0.3, 1) calc(0.36s + var(--delay, 0s)) forwards;
+}
+
+@keyframes giftStarburst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.08)
+      rotate(var(--rot));
+  }
+}
+
+.gift-caption-wrap {
+  margin-top: 18px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  z-index: 9;
+}
+
+.gift-unbox-stage.is-opening .gift-caption-wrap {
+  animation: giftCaptionIn 0.65s ease-out 0.45s forwards;
+}
+
+@keyframes giftCaptionIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gift-caption-zh {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--berry);
+}
+
+.gift-caption-en {
+  margin-top: 3px;
+  font-family: var(--font-en);
+  font-style: italic;
+  font-size: 13.5px;
+  color: var(--gold);
+}
+
+/* 终幕散开的暖金光波，无缝融进 3D 圣诞书房 */
+.preloader-reveal-bloom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 218, 0.92) 0%,
+    rgba(246, 212, 134, 0.42) 45%,
+    rgba(246, 212, 134, 0) 72%
+  );
+  transform: translate(-50%, -50%) scale(0.15);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.preloader-curtain.phase-revealing .preloader-reveal-bloom {
+  animation: curtainBloomExpand 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes curtainBloomExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(5.2);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .preloader-frame-outer {
+    inset: 10px;
+  }
+  .preloader-frame-inner {
+    inset: 16px;
+  }
+  .kitty-peek-img {
+    width: 118px;
+  }
+  .kitty-peek-anchor {
+    margin-bottom: -13px;
+  }
+  .candy-cane-img {
+    height: 50px;
+  }
+  .gift-box-assembly {
+    width: 164px;
   }
 }

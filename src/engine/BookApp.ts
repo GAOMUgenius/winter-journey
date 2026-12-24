@@ -53,10 +53,17 @@ export class BookApp {
   private lastEmitTime = 0;
 
   private readonly onSnapshot: (snap: BookHudSnapshot) => void;
+  private readonly onFirstFrameReady?: () => void;
+  private firstFrameNotified = false;
 
-  constructor(container: HTMLElement, onSnapshot: (snap: BookHudSnapshot) => void) {
+  constructor(
+    container: HTMLElement,
+    onSnapshot: (snap: BookHudSnapshot) => void,
+    onFirstFrameReady?: () => void,
+  ) {
     this.container = container;
     this.onSnapshot = onSnapshot;
+    this.onFirstFrameReady = onFirstFrameReady;
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
@@ -232,6 +239,19 @@ export class BookApp {
     this.cameraRig.resetToPreset();
   }
 
+  /** 礼盒掀盖散幕瞬间：微推镜头入场 + 撒出轻柔金星祝贺粒子 */
+  playWelcomeReveal(): void {
+    this.cameraRig.playIntroGlide();
+    this.stage.triggerStardustCelebration(0.95);
+    this.audio.playChime(4);
+  }
+
+  /** 尝试提前解锁音频（用户在加载或点击礼盒瞬间触发，让背景钢琴无缝响起） */
+  unlockAudio(): void {
+    this.audio.unlock();
+    this.emitSnapshot(true);
+  }
+
   toggleMute(): void {
     this.audio.toggleMute();
     this.emitSnapshot(true);
@@ -314,6 +334,11 @@ export class BookApp {
     this.cameraRig.update(dt);
 
     this.renderer.render(this.scene, this.cameraRig.camera);
+
+    if (!this.firstFrameNotified) {
+      this.firstFrameNotified = true;
+      this.onFirstFrameReady?.();
+    }
 
     if (this.elapsed - this.lastEmitTime > 0.1) {
       this.lastEmitTime = this.elapsed;

@@ -8,17 +8,43 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { preloadBookAssets } from '../engine/AssetPreloader';
 import { BookApp, BookHudSnapshot } from '../engine/BookApp';
 import { SPREAD_REGISTRY } from '../spreads/registry';
+import { LoadingCurtain } from './LoadingCurtain';
 
 export const App: React.FC = () => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<BookApp | null>(null);
   const [snap, setSnap] = useState<BookHudSnapshot | null>(null);
 
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [assetsDone, setAssetsDone] = useState(false);
+  const [firstFrameReady, setFirstFrameReady] = useState(false);
+  const [hudRevealed, setHudRevealed] = useState(false);
+  const [curtainDone, setCurtainDone] = useState(false);
+
+  // 1. 启动全量水彩插画、字体与背景音乐元数据预加载
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void preloadBookAssets(
+      (st) => {
+        setLoadProgress(st.progress);
+        if (st.done) setAssetsDone(true);
+      },
+      ctrl.signal,
+    );
+    return () => ctrl.abort();
+  }, []);
+
+  // 2. 在幕布后同步初始化 3D 圣诞卧室与立体书，确保礼盒打开瞬间首帧已 100% 渲染完毕
   useEffect(() => {
     if (!mountRef.current) return;
-    const app = new BookApp(mountRef.current, (next) => setSnap(next));
+    const app = new BookApp(
+      mountRef.current,
+      (next) => setSnap(next),
+      () => setFirstFrameReady(true),
+    );
     engineRef.current = app;
     return () => {
       app.dispose();
@@ -33,9 +59,23 @@ export const App: React.FC = () => {
   const activeSpread = snap?.activeSpread ?? null;
 
   return (
-    <div className="book-shell">
+    <div className={`book-shell ${hudRevealed ? 'is-revealed' : 'is-preloading'}`}>
       {/* 全屏 Three.js 360° 立体书画布 */}
       <div ref={mountRef} className="canvas-stage" />
+
+      {/* 绘本开场加载幕布（小红花扒进度条 + 摇晃拐杖糖 + 圣诞礼盒掀盖） */}
+      {!curtainDone && (
+        <LoadingCurtain
+          realProgress={loadProgress}
+          readyToOpen={assetsDone && firstFrameReady}
+          onRevealStart={() => {
+            setHudRevealed(true);
+            engineRef.current?.playWelcomeReveal();
+          }}
+          onComplete={() => setCurtainDone(true)}
+          onUserInteract={() => engineRef.current?.unlockAudio()}
+        />
+      )}
 
       {/* 顶部极简绘本栏 */}
       <header className="top-bar">
