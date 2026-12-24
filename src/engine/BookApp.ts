@@ -1,0 +1,358 @@
+import * as THREE from 'three';
+import { AudioEngine, AudioMotif } from '../audio/AudioEngine';
+import { BookSpine } from './BookSpine';
+import { BookStateMachine } from './BookStateMachine';
+import { BACK_COVER_CAMERA_PRESET, CameraRig, COVER_CAMERA_PRESET } from './CameraRig';
+import { InputArbiter, InteractiveWidget } from './InputArbiter';
+import { DEFAULT_STAGE_THEME, StageEnvironment } from './StageEnvironment';
+import { SPREAD_REGISTRY } from '../spreads/registry';
+import { SpreadDefinition, SpreadFeedbackBus, SpreadInstance } from '../spreads/types';
+
+export interface ToastMessage {
+  id: number;
+  zh: string;
+  en: string;
+}
+
+export interface BookHudSnapshot {
+  stopIndex: number; // 0=封面, 1..N=跨页, N+1=封底
+  spreadCount: number;
+  activeSpread: SpreadDefinition | null;
+  muted: boolean;
+  toast: ToastMessage | null;
+}
+
+/**
+ * 纯 Three.js 3D 立体书主引擎控制器：
+ * - 统一调度渲染循环、滑动窗口跨页生命周期 [k-1, k, k+1]、360° 轨道相机、手势仲裁与音频
+ */
+export class BookApp {
+  private readonly container: HTMLElement;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene: THREE.Scene;
+  private readonly cameraRig: CameraRig;
+  private readonly stage: StageEnvironment;
+  private readonly state: BookStateMachine;
+  private readonly spine: BookSpine;
+  private readonly arbiter: InputArbiter;
+  private readonly audio: AudioEngine;
+  private readonly spreads: readonly SpreadDefinition[] = SPREAD_REGISTRY;
+
+  /** 滑动窗口显存管理：仅常驻 [active - 1, active, active + 1] 跨页实例 */
+  private readonly mountedSpreads = new Map<number, SpreadInstance>();
+  private lastWindowCenter = -999;
+  private lastCameraStop = -999;
+
+  private toast: ToastMessage | null = null;
+  private toastTimerId: number | null = null;
+  private toastSeq = 0;
+
+  private rafId = 0;
+  private clock = new THREE.Clock();
+  private elapsed = 0;
+  private lastEmitTime = 0;
+
+  private readonly onSnapshot: (snap: BookHudSnapshot) => void;
+
+  constructor(container: HTMLElement, onSnapshot: (snap: BookHudSnapshot) => void) {
+    this.container = container;
+    this.onSnapshot = onSnapshot;
+
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    const isMobile = Math.min(width, height) < 700 || 'ontouchstart' in window;
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(width, height);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(this.renderer.domElement);
+
+    // 场景与 360° 温馨童话书房舞台
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#eee5d4');
+    this.scene.fog = new THREE.FogExp2('#efe5d4', 0.0075);
+
+    this.stage = new StageEnvironment(isMobile);
+    this.scene.add(this.stage.group);
+
+    this.cameraRig = new CameraRig(width / height);
+    this.state = new BookStateMachine(this.spreads.length);
+    this.spine = new BookSpine(this.spreads.length);
+    this.scene.add(this.spine.group);
+
+    this.audio = new AudioEngine();
+
+    this.arbiter = new InputArbiter(this.renderer.domElement, this.cameraRig, this.state, {
+      getWidgets: () => this.getActiveWidgets(),
+      getPageMeshes: () => this.spine.getPageMeshes(),
+      onFirstUserInteraction: () => {
+        this.audio.unlock();
+        this.emitSnapshot(true);
+      },
+      onWidgetHintChange: () => {},
+    });
+
+    this.syncWindowAndTheme(0, true);
+
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('dragover', this.onDragOver);
+    window.addEventListener('drop', this.onDrop);
+
+    this.animate();
+    this.emitSnapshot(true);
+  }
+
+  private createFeedbackBus(): SpreadFeedbackBus {
+    return {
+      playChime: (noteIndex) => this.audio.playChime(noteIndex),
+      playRatchet: () => this.audio.playRatchet(),
+      playPaperSlide: () => this.audio.playPaperSlide(),
+      celebrate: (amount) => {
+        this.stage.triggerStardustCelebration(amount);
+        if ((amount ?? 0) >= 1.2) {
+          this.stage.triggerFireworksVolley();
+        }
+      },
+      showToast: (zh, en) => this.showToast(zh, en),
+      setCarouselSpinning: (spinning) => this.audio.setCarouselSpinning(spinning),
+    };
+  }
+
+  private showToast(zh: string, en: string): void {
+    this.toast = { id: ++this.toastSeq, zh, en };
+    if (this.toastTimerId !== null) window.clearTimeout(this.toastTimerId);
+    this.toastTimerId = window.setTimeout(() => {
+      this.toast = null;
+      this.emitSnapshot(true);
+    }, 4200);
+    this.emitSnapshot(true);
+  }
+
+  private syncWindowAndTheme(stopIndex: number, immediateCamera = false): void {
+    const centerSpread = Math.max(0, Math.min(this.spreads.length - 1, stopIndex - 1));
+
+    if (centerSpread !== this.lastWindowCenter) {
+      this.lastWindowCenter = centerSpread;
+      const keepSet = new Set<number>();
+      for (let d = -1; d <= 1; d++) {
+        const idx = centerSpread + d;
+        if (idx >= 0 && idx < this.spreads.length) {
+          keepSet.add(idx);
+        }
+      }
+
+      for (const [idx, instance] of this.mountedSpreads.entries()) {
+        if (!keepSet.has(idx)) {
+          this.spine.spreadAnchors[idx].remove(instance.group);
+          instance.dispose();
+          this.mountedSpreads.delete(idx);
+        }
+      }
+
+      const bus = this.createFeedbackBus();
+      for (const idx of keepSet) {
+        if (!this.mountedSpreads.has(idx)) {
+          const def = this.spreads[idx];
+          const inst = def.build({ spreadIndex: idx, bus });
+          this.spine.setSpreadPageTextures(idx, inst.leftPageTexture, inst.rightPageTexture);
+          this.spine.spreadAnchors[idx].add(inst.group);
+          this.mountedSpreads.set(idx, inst);
+        }
+      }
+    }
+
+    if (stopIndex !== this.lastCameraStop) {
+      this.lastCameraStop = stopIndex;
+      if (this.toast !== null) {
+        if (this.toastTimerId !== null) window.clearTimeout(this.toastTimerId);
+        this.toastTimerId = null;
+        this.toast = null;
+      }
+      if (stopIndex === 0) {
+        this.stage.setTheme(DEFAULT_STAGE_THEME);
+        this.stage.setFireworksActive(false);
+        this.cameraRig.setPreset(COVER_CAMERA_PRESET, immediateCamera);
+        this.audio.setMotif('cover');
+      } else if (stopIndex > this.spreads.length) {
+        this.stage.setTheme(DEFAULT_STAGE_THEME);
+        this.stage.setFireworksActive(false);
+        this.cameraRig.setPreset(BACK_COVER_CAMERA_PRESET, immediateCamera);
+        this.audio.setMotif('back');
+      } else {
+        const def = this.spreads[stopIndex - 1];
+        this.stage.setTheme(def.theme);
+        // 翻到最后一页（立起来的圣诞树）时，窗外自动燃放圣诞夜烟花！
+        this.stage.setFireworksActive(stopIndex === this.spreads.length);
+        this.cameraRig.setPreset(def.cameraPreset, immediateCamera);
+        this.audio.setMotif(def.audioMotif as AudioMotif);
+      }
+      this.emitSnapshot(true);
+    }
+  }
+
+  private getActiveWidgets(): InteractiveWidget[] {
+    const stop = this.state.nearestStop;
+    const spreadIdx = stop - 1;
+    if (spreadIdx < 0 || spreadIdx >= this.spreads.length) return [];
+    const inst = this.mountedSpreads.get(spreadIdx);
+    if (!inst) return [];
+    const kin = this.state.getSpreadKinematics(spreadIdx);
+    return kin.openProgress > 0.55 ? inst.widgets : [];
+  }
+
+  goToStop(stopIndex: number): void {
+    this.audio.unlock();
+    this.state.goToStop(stopIndex);
+    this.emitSnapshot(true);
+  }
+
+  nextPage(): void {
+    this.audio.unlock();
+    this.state.next();
+    this.emitSnapshot(true);
+  }
+
+  prevPage(): void {
+    this.audio.unlock();
+    this.state.prev();
+    this.emitSnapshot(true);
+  }
+
+  resetCamera(): void {
+    this.cameraRig.resetToPreset();
+  }
+
+  toggleMute(): void {
+    this.audio.toggleMute();
+    this.emitSnapshot(true);
+  }
+
+  triggerCurrentSpreadAction(): void {
+    this.audio.unlock();
+    const spreadIdx = this.state.nearestStop - 1;
+    const inst = this.mountedSpreads.get(spreadIdx);
+    inst?.triggerPrimaryAction?.();
+  }
+
+  private readonly onResize = (): void => {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.cameraRig.updateViewportScale(w / h);
+    this.renderer.setSize(w, h);
+  };
+
+  private readonly onDragOver = (e: DragEvent): void => {
+    if (e.dataTransfer?.types?.includes('Files')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  };
+
+  private readonly onDrop = (e: DragEvent): void => {
+    const files = e.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    const audioFile = Array.from(files).find(
+      (f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name),
+    );
+    if (!audioFile) return;
+    e.preventDefault();
+    const title = this.audio.loadLocalFile(audioFile);
+    this.showToast(`♪ 已开始播放背景音乐：${title}`, `♪ Now playing: ${title}`);
+  };
+
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.key === 'ArrowRight') this.nextPage();
+    else if (e.key === 'ArrowLeft') this.prevPage();
+    else if (e.key === ' ') {
+      e.preventDefault();
+      this.triggerCurrentSpreadAction();
+    } else if (e.key === 'r' || e.key === 'R') {
+      this.resetCamera();
+    } else if (e.key === 'm' || e.key === 'M') {
+      this.toggleMute();
+    }
+  };
+
+  private readonly animate = (): void => {
+    this.rafId = requestAnimationFrame(this.animate);
+
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.elapsed += dt;
+
+    const turnVel = this.state.update(dt);
+    if (Math.abs(turnVel) > 0.045) {
+      this.audio.playPageRustle(Math.abs(turnVel));
+    }
+
+    const targetStop = this.state.mode === 'AUTO_TURN' ? this.state.targetStop : this.state.nearestStop;
+    this.syncWindowAndTheme(targetStop);
+
+    this.spine.update(this.state);
+
+    // 合书提前平滑收纳截断（openProgress <= 0.22 时所有立绘已自然收平至零并隐藏，绝不穿透或延迟消失！）
+    for (const [spreadIdx, inst] of this.mountedSpreads.entries()) {
+      const kin = this.spine.getSpreadKinematics(this.state, spreadIdx);
+      const visible = kin.openProgress > 0.22;
+      inst.group.visible = visible;
+      if (visible) {
+        inst.update(kin, dt, this.elapsed);
+      }
+    }
+
+    this.stage.update(dt, this.elapsed, this.cameraRig.camera);
+    this.cameraRig.update(dt);
+
+    this.renderer.render(this.scene, this.cameraRig.camera);
+
+    if (this.elapsed - this.lastEmitTime > 0.1) {
+      this.lastEmitTime = this.elapsed;
+      this.emitSnapshot(false);
+    }
+  };
+
+  private emitSnapshot(force: boolean): void {
+    if (force) this.lastEmitTime = this.elapsed;
+
+    const stop = this.state.nearestStop;
+    const spreadIdx = stop - 1;
+    const activeSpread =
+      spreadIdx >= 0 && spreadIdx < this.spreads.length ? this.spreads[spreadIdx] : null;
+
+    this.onSnapshot({
+      stopIndex: stop,
+      spreadCount: this.spreads.length,
+      activeSpread,
+      muted: this.audio.isMuted,
+      toast: this.toast,
+    });
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('dragover', this.onDragOver);
+    window.removeEventListener('drop', this.onDrop);
+    if (this.toastTimerId !== null) window.clearTimeout(this.toastTimerId);
+
+    this.arbiter.dispose();
+    this.mountedSpreads.forEach((inst) => inst.dispose());
+    this.mountedSpreads.clear();
+    this.spine.dispose();
+    this.stage.dispose();
+    this.audio.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}
