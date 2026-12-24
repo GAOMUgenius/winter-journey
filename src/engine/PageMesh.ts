@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMobileDevice } from './ArtLoader';
 import { BOOK } from './BookConstants';
 import { createPaperMaterial, PALETTE } from './PaperMaterials';
 
@@ -31,6 +32,7 @@ export class PageMesh {
   private readonly geometry: THREE.BoxGeometry;
   private readonly basePositions: Float32Array;
   private readonly materials: THREE.MeshStandardMaterial[];
+  private readonly isMobile = isMobileDevice();
   private lastFlexFactor = -1;
 
   constructor(options: PageMeshOptions) {
@@ -40,7 +42,8 @@ export class PageMesh {
     this.height = this.isCover ? BOOK.PAGE_HEIGHT + BOOK.COVER_OVERHANG_Z * 2 : BOOK.PAGE_HEIGHT;
     this.thickness = this.isCover ? BOOK.COVER_THICKNESS : BOOK.LEAF_THICKNESS;
 
-    const segX = this.isCover ? 4 : BOOK.PAGE_SEGMENTS_X;
+    // 手机端采用 8 段弯曲分段（顶点数直降 60%，弧度依然柔顺）
+    const segX = this.isCover ? 4 : this.isMobile ? 8 : BOOK.PAGE_SEGMENTS_X;
     this.geometry = new THREE.BoxGeometry(this.width, this.thickness, this.height, segX, 1, 1);
     // 将左缘对齐到书脊 x = 0
     this.geometry.translate(this.width / 2, 0, 0);
@@ -145,7 +148,10 @@ export class PageMesh {
       arr[i + 1] = by + flexFactor * curve;
     }
     posAttr.needsUpdate = true;
-    this.geometry.computeVertexNormals();
+    // 手机端省去翻页每帧全网格三角面法线重算与法线缓冲上传，大幅减轻翻页 CPU/GPU 抖动
+    if (!this.isMobile) {
+      this.geometry.computeVertexNormals();
+    }
   }
 
   dispose(): void {

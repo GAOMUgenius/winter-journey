@@ -88,7 +88,7 @@ export class StageEnvironment {
     this.keyLight = new THREE.DirectionalLight('#fff0d2', isMobile ? 1.78 : 1.68);
     this.keyLight.position.set(6.2, 11.4, 7.2);
     this.keyLight.castShadow = true;
-    const shadowSize = isMobile ? 768 : 2048;
+    const shadowSize = isMobile ? 512 : 2048;
     this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.keyLight.shadow.camera.near = 1;
     this.keyLight.shadow.camera.far = 30;

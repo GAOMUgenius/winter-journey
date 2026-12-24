@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadWatercolorTexture } from '../engine/ArtLoader';
+import { isMobileDevice, loadWatercolorTexture } from '../engine/ArtLoader';
 import { createPaperMaterial, PALETTE } from '../engine/PaperMaterials';
 import { SpreadKinematics } from '../spreads/types';
 import { computeWedgeFold, createDoubleSidedCardMesh, PopUpPrimitive, XRayHelper } from './PopUpPrimitive';
@@ -38,7 +38,7 @@ export class CarouselMechanism implements PopUpPrimitive {
   private readonly platformMesh: THREE.Mesh;
   private readonly centerPole: THREE.Mesh;
   private readonly finialGroup = new THREE.Group();
-  private readonly warmLight: THREE.PointLight;
+  private readonly warmLight: THREE.PointLight | null;
   private readonly xray: XRayHelper;
   private readonly textures: THREE.Texture[] = [];
 
@@ -250,10 +250,14 @@ export class CarouselMechanism implements PopUpPrimitive {
       });
     }
 
-    // 5. 伞顶内部暖金氛围灯光
-    this.warmLight = new THREE.PointLight(PALETTE.candleGold, 1.4, 6.5, 1.6);
-    this.warmLight.position.set(0, 1.95, 0);
-    this.bisectorGroup.add(this.warmLight);
+    // 5. 伞顶内部暖金氛围灯光（手机端省略以保持全流程恒定光源数，彻底消除翻页着色器重编译！）
+    if (!isMobileDevice()) {
+      this.warmLight = new THREE.PointLight(PALETTE.candleGold, 1.4, 6.5, 1.6);
+      this.warmLight.position.set(0, 1.95, 0);
+      this.bisectorGroup.add(this.warmLight);
+    } else {
+      this.warmLight = null;
+    }
 
     this.xray = new XRayHelper(this.bisectorGroup, hingeCoords, PALETTE.berryRed);
   }
@@ -276,7 +280,7 @@ export class CarouselMechanism implements PopUpPrimitive {
     const wf = computeWedgeFold(kin.openProgress);
     this.bisectorGroup.visible = wf.visible;
     if (!wf.visible) {
-      this.warmLight.intensity = 0;
+      if (this.warmLight) this.warmLight.intensity = 0;
       return;
     }
 
@@ -334,7 +338,9 @@ export class CarouselMechanism implements PopUpPrimitive {
       h.horseGroup.position.y = Math.sin(elapsed * 2.6 + h.phase) * gallopAmp;
     }
 
-    this.warmLight.intensity = 1.45 * wf.p * heightScale * (0.9 + Math.sin(elapsed * 3.2) * 0.1);
+    if (this.warmLight) {
+      this.warmLight.intensity = 1.45 * wf.p * heightScale * (0.9 + Math.sin(elapsed * 3.2) * 0.1);
+    }
   }
 
   setXRayMode(enabled: boolean): void {

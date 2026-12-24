@@ -168,9 +168,8 @@ export function preloadBookAssets(
   signal?: AbortSignal,
 ): Promise<void> {
   const mobile = isMobileDevice();
-  const eagerList = mobile
-    ? [...CRITICAL_BOOK_ASSETS]
-    : [...CRITICAL_BOOK_ASSETS, ...DEFERRED_BOOK_ASSETS];
+  // 全部 5 个跨页都在幕布后预挂载，因此幕布期统一温和预热全部 62 张独立 WebP，进场后翻每一页均 0 纹理加载卡顿！
+  const eagerList = [...CRITICAL_BOOK_ASSETS, ...DEFERRED_BOOK_ASSETS];
   const total = eagerList.length + 2; // +1 字体 +1 音频清单
   let loaded = 0;
 
@@ -192,7 +191,7 @@ export function preloadBookAssets(
   };
 
   const queue = [...eagerList];
-  const concurrency = mobile ? 3 : 6;
+  const concurrency = mobile ? 4 : 6;
   const workers = Array.from({ length: concurrency }, async () => {
     while (queue.length > 0 && !signal?.aborted) {
       const nextUrl = queue.shift();
@@ -209,18 +208,6 @@ export function preloadBookAssets(
     if (!signal?.aborted) {
       loaded = total;
       emit();
-      // 手机端：进场后再后台低并发把后三跨页缓存在 HTTP Cache 里，丝毫不阻塞首屏与动画！
-      if (mobile) {
-        const bgQueue = [...DEFERRED_BOOK_ASSETS];
-        const runBg = async () => {
-          while (bgQueue.length > 0 && !signal?.aborted) {
-            const url = bgQueue.shift();
-            if (!url) break;
-            await preloadImage(url, false);
-          }
-        };
-        void Promise.all([runBg(), runBg()]);
-      }
     }
   });
 }

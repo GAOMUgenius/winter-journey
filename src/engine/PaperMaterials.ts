@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMobileDevice } from './ArtLoader';
 
 /**
  * 复古《小王子》圣诞绘本调色板（见 docs/02-art-bible.md）
@@ -202,11 +203,15 @@ export interface PaperMaterialOptions {
  * 创建统一冷压水彩纸质感材质（带 X-Ray 透视切换标记）
  */
 export function createPaperMaterial(options: PaperMaterialOptions = {}): THREE.MeshStandardMaterial {
+  const mobile = isMobileDevice();
   const mat = new THREE.MeshStandardMaterial({
     color: options.color ?? PALETTE.paperIvory,
     map: options.map ?? getPaperGrainMap(),
-    normalMap: getPaperNormalMap(),
-    normalScale: new THREE.Vector2(options.normalScale ?? 0.32, options.normalScale ?? 0.32),
+    // 手机端关闭极细微的纸纹法线贴图（省去每像素 dFdx/dFdy 切线空间矩阵计算，小屏上肉眼无损却大幅提速！）
+    normalMap: mobile ? undefined : getPaperNormalMap(),
+    normalScale: mobile
+      ? undefined
+      : new THREE.Vector2(options.normalScale ?? 0.32, options.normalScale ?? 0.32),
     roughness: options.roughness ?? 0.91,
     metalness: options.metalness ?? 0.02,
     side: options.side ?? THREE.FrontSide,

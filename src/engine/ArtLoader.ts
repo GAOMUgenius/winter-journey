@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from './PaperMaterials';
 
 const loader = new THREE.TextureLoader();
+const textureCache = new Map<string, THREE.Texture>();
 
 /** 统一判断移动端/触控设备，用于自适应贴图显存与渲染降载 */
 export function isMobileDevice(): boolean {
@@ -23,18 +24,33 @@ export function resolvePublicUrl(url: string): string {
 }
 
 /**
- * 加载静态手绘水彩贴图（用于立片、松枝、旋转木马等独立 WebP 资产）
+ * 加载静态手绘水彩贴图（全局按 URL 缓存复用，松树/星星/路灯等共享素材只上传一份 GPU 显存！）
  */
 export function loadWatercolorTexture(url: string): THREE.Texture {
-  const tex = loader.load(resolvePublicUrl(url));
+  const resolved = resolvePublicUrl(url);
+  const existing = textureCache.get(resolved);
+  if (existing) return existing;
+
+  const tex = loader.load(resolved);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = isMobileDevice() ? 1 : 4;
+  // 由全局缓存统一管理生命周期，防止单个跨页 dispose 时误毁其他跨页共享贴图
+  tex.dispose = () => {};
+  textureCache.set(resolved, tex);
   return tex;
+}
+
+/** 在整本立体书引擎彻底卸载时释放所有共享缓存贴图（兼容 React StrictMode 重挂载） */
+export function disposeCachedTextures(): void {
+  for (const tex of textureCache.values()) {
+    THREE.Texture.prototype.dispose.call(tex);
+  }
+  textureCache.clear();
 }
 
 /**
  * 加载整页手绘水彩底图（CanvasTexture 包装，图片异步到达后自动叠加纤细章节印刷字并刷新 GPU）
- * 手机端自动按 0.75× 渲染离屏画布（768×988），节省约 44% 显存且保持文字排版坐标 100% 一致
+ * 手机端自动按 0.5× 渲染离屏画布（512×658，对手机单页宽度仍为 2× 超采样，显存直降 75%！）
  */
 export function createPaintedPageTexture(
   imageUrl: string,
@@ -43,7 +59,7 @@ export function createPaintedPageTexture(
   height = 1316,
 ): THREE.CanvasTexture {
   const mobile = isMobileDevice();
-  const resScale = mobile ? 0.75 : 1;
+  const resScale = mobile ? 0.5 : 1;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * resScale);
   canvas.height = Math.round(height * resScale);

@@ -33,7 +33,7 @@ export class StarTreeMechanism implements PopUpPrimitive {
   private readonly starPlateA: THREE.Mesh;
   private readonly starPlateB: THREE.Mesh;
   private readonly starMat: THREE.MeshStandardMaterial;
-  private readonly starGlowLight: THREE.PointLight;
+  private readonly starGlowLight: THREE.PointLight | null;
   private readonly treeWarmLight: THREE.PointLight | null;
   private readonly isMobile = isMobileDevice();
   private readonly xray: XRayHelper;
@@ -201,16 +201,17 @@ export class StarTreeMechanism implements PopUpPrimitive {
     this.starTopperHit.add(this.starPlateA, this.starPlateB);
     this.treeRoot.add(this.starTopperHit);
 
-    // 4. 树顶与树心暖光点光源（手机端合并为 1 盏树顶暖光以减少片元光照开销）
-    this.starGlowLight = new THREE.PointLight(PALETTE.warmGlow, 0.9, 8.5, 1.5);
-    this.starGlowLight.position.set(0, this.treeHeight + 0.35, 0);
-    this.treeRoot.add(this.starGlowLight);
-
+    // 4. 树顶与树心暖光点光源（手机端统一由常驻 bookGlowLight 与自发光彩灯照亮，保证全流程光源数恒定、翻页零重编译！）
     if (!this.isMobile) {
+      this.starGlowLight = new THREE.PointLight(PALETTE.warmGlow, 0.9, 8.5, 1.5);
+      this.starGlowLight.position.set(0, this.treeHeight + 0.35, 0);
+      this.treeRoot.add(this.starGlowLight);
+
       this.treeWarmLight = new THREE.PointLight('#ffca6b', 0.6, 7.5, 1.6);
       this.treeWarmLight.position.set(0, 1.85, 0.55);
       this.treeRoot.add(this.treeWarmLight);
     } else {
+      this.starGlowLight = null;
       this.treeWarmLight = null;
     }
 
@@ -241,7 +242,7 @@ export class StarTreeMechanism implements PopUpPrimitive {
     const wf = computeWedgeFold(kin.openProgress);
     this.treeRoot.visible = wf.visible;
     if (!wf.visible) {
-      this.starGlowLight.intensity = 0;
+      if (this.starGlowLight) this.starGlowLight.intensity = 0;
       if (this.treeWarmLight) this.treeWarmLight.intensity = 0;
       this.starSpinAngle = 0;
       return;
@@ -299,8 +300,9 @@ export class StarTreeMechanism implements PopUpPrimitive {
     this.starTopperHit.scale.setScalar(Math.max(0.02, heightScale) * (1 + this.litProgress * 0.14));
     this.starMat.emissiveIntensity = (0.28 + this.litProgress * 0.95) * starBreath * wf.p;
 
-    const starMult = this.isMobile ? 1.25 : 1.0;
-    this.starGlowLight.intensity = (0.75 + this.litProgress * 2.3) * starMult * starBreath * wf.p * heightScale;
+    if (this.starGlowLight) {
+      this.starGlowLight.intensity = (0.75 + this.litProgress * 2.3) * starBreath * wf.p * heightScale;
+    }
     if (this.treeWarmLight) {
       this.treeWarmLight.intensity = (0.45 + this.litProgress * 1.6) * wf.p * heightScale;
     }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AudioEngine, AudioMotif } from '../audio/AudioEngine';
-import { isMobileDevice } from './ArtLoader';
+import { disposeCachedTextures, isMobileDevice } from './ArtLoader';
 import { BookSpine } from './BookSpine';
 import { BookStateMachine } from './BookStateMachine';
 import { BACK_COVER_CAMERA_PRESET, CameraRig, COVER_CAMERA_PRESET } from './CameraRig';
@@ -39,9 +39,8 @@ export class BookApp {
   private readonly audio: AudioEngine;
   private readonly spreads: readonly SpreadDefinition[] = SPREAD_REGISTRY;
 
-  /** 滑动窗口显存管理：仅常驻 [active - 1, active, active + 1] 跨页实例 */
+  /** 全部 5 个跨页在开场幕布后一次性预挂载并预编译着色器，翻页时零新建、零销毁、零着色器重编译！ */
   private readonly mountedSpreads = new Map<number, SpreadInstance>();
-  private lastWindowCenter = -999;
   private lastCameraStop = -999;
 
   private toast: ToastMessage | null = null;
@@ -51,7 +50,9 @@ export class BookApp {
   private rafId = 0;
   private clock = new THREE.Clock();
   private elapsed = 0;
-  private lastEmitTime = 0;
+  private lastSnapStop = -999;
+  private lastSnapMuted: boolean | null = null;
+  private lastSnapToastId = -1;
 
   private readonly onSnapshot: (snap: BookHudSnapshot) => void;
   private readonly onFirstFrameReady?: () => void;
@@ -75,8 +76,8 @@ export class BookApp {
       alpha: false,
       powerPreference: isMobile ? 'default' : 'high-performance',
     });
-    // 手机端按 1.35x 渲染（较 2x 减少约 55% 片元像素，高 PPI 手机上肉眼几乎无差却顺滑翻倍）
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.35 : 2));
+    // 手机端按 1.25x 渲染（较 2x 减少约 61% 片元像素，高 PPI 手机上依旧清晰且翻页极其顺滑）
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -111,6 +112,7 @@ export class BookApp {
       onWidgetHintChange: () => {},
     });
 
+    this.premountAllSpreads();
     this.syncWindowAndTheme(0, true);
 
     window.addEventListener('resize', this.onResize);
@@ -120,6 +122,30 @@ export class BookApp {
 
     this.animate();
     this.emitSnapshot(true);
+  }
+
+  /**
+   * 一次性构建全部 5 个跨页并在开场幕布后预先执行一次 renderer.compile()：
+   * - 彻底根治翻页瞬间同步建页、传纹理与 NUM_POINT_LIGHTS 变更触发的全场景着色器卡顿！
+   */
+  private premountAllSpreads(): void {
+    const bus = this.createFeedbackBus();
+    for (let idx = 0; idx < this.spreads.length; idx++) {
+      const def = this.spreads[idx];
+      const inst = def.build({ spreadIndex: idx, bus });
+      this.spine.setSpreadPageTextures(idx, inst.leftPageTexture, inst.rightPageTexture);
+      inst.group.visible = true;
+      this.spine.spreadAnchors[idx].add(inst.group);
+      this.mountedSpreads.set(idx, inst);
+    }
+
+    // 趁礼盒加载幕布遮挡期间一次性编译全部材质与阴影着色器程序
+    this.renderer.compile(this.scene, this.cameraRig.camera);
+
+    // 编译完成后立即隐藏非当前页，首帧只渲染封面与书房
+    for (const inst of this.mountedSpreads.values()) {
+      inst.group.visible = false;
+    }
   }
 
   private createFeedbackBus(): SpreadFeedbackBus {
@@ -149,38 +175,6 @@ export class BookApp {
   }
 
   private syncWindowAndTheme(stopIndex: number, immediateCamera = false): void {
-    const centerSpread = Math.max(0, Math.min(this.spreads.length - 1, stopIndex - 1));
-
-    if (centerSpread !== this.lastWindowCenter) {
-      this.lastWindowCenter = centerSpread;
-      const keepSet = new Set<number>();
-      for (let d = -1; d <= 1; d++) {
-        const idx = centerSpread + d;
-        if (idx >= 0 && idx < this.spreads.length) {
-          keepSet.add(idx);
-        }
-      }
-
-      for (const [idx, instance] of this.mountedSpreads.entries()) {
-        if (!keepSet.has(idx)) {
-          this.spine.spreadAnchors[idx].remove(instance.group);
-          instance.dispose();
-          this.mountedSpreads.delete(idx);
-        }
-      }
-
-      const bus = this.createFeedbackBus();
-      for (const idx of keepSet) {
-        if (!this.mountedSpreads.has(idx)) {
-          const def = this.spreads[idx];
-          const inst = def.build({ spreadIndex: idx, bus });
-          this.spine.setSpreadPageTextures(idx, inst.leftPageTexture, inst.rightPageTexture);
-          this.spine.spreadAnchors[idx].add(inst.group);
-          this.mountedSpreads.set(idx, inst);
-        }
-      }
-    }
-
     if (stopIndex !== this.lastCameraStop) {
       this.lastCameraStop = stopIndex;
       if (this.toast !== null) {
@@ -343,16 +337,26 @@ export class BookApp {
       this.onFirstFrameReady?.();
     }
 
-    if (this.elapsed - this.lastEmitTime > 0.1) {
-      this.lastEmitTime = this.elapsed;
-      this.emitSnapshot(false);
-    }
+    // 仅在页码、静音态或提示弹窗真正改变时才同步给 React，彻底消除每秒 10 次无效重绘！
+    this.emitSnapshot(false);
   };
 
   private emitSnapshot(force: boolean): void {
-    if (force) this.lastEmitTime = this.elapsed;
-
     const stop = this.state.nearestStop;
+    const muted = this.audio.isMuted;
+    const toastId = this.toast?.id ?? -1;
+    if (
+      !force &&
+      stop === this.lastSnapStop &&
+      muted === this.lastSnapMuted &&
+      toastId === this.lastSnapToastId
+    ) {
+      return;
+    }
+    this.lastSnapStop = stop;
+    this.lastSnapMuted = muted;
+    this.lastSnapToastId = toastId;
+
     const spreadIdx = stop - 1;
     const activeSpread =
       spreadIdx >= 0 && spreadIdx < this.spreads.length ? this.spreads[spreadIdx] : null;
@@ -361,7 +365,7 @@ export class BookApp {
       stopIndex: stop,
       spreadCount: this.spreads.length,
       activeSpread,
-      muted: this.audio.isMuted,
+      muted,
       toast: this.toast,
     });
   }
@@ -380,6 +384,7 @@ export class BookApp {
     this.spine.dispose();
     this.stage.dispose();
     this.audio.dispose();
+    disposeCachedTextures();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

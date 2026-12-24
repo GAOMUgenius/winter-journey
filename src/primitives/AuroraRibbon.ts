@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadWatercolorTexture } from '../engine/ArtLoader';
+import { isMobileDevice, loadWatercolorTexture } from '../engine/ArtLoader';
 import { SpreadKinematics } from '../spreads/types';
 import { computeWedgeFold, PopUpPrimitive, XRayHelper } from './PopUpPrimitive';
 
@@ -49,9 +49,10 @@ export class AuroraRibbon implements PopUpPrimitive {
 
     const hingeCoords: number[] = [];
 
+    const mobile = isMobileDevice();
     for (const cfg of configs) {
-      const segU = 40;
-      const segV = 4;
+      const segU = mobile ? 20 : 40;
+      const segV = mobile ? 2 : 4;
       const geo = new THREE.PlaneGeometry(1, 1, segU, segV);
       const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
       const baseU = new Float32Array(uv.count);

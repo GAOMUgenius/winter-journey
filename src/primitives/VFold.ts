@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadDieCutPair } from '../engine/ArtLoader';
+import { isMobileDevice, loadDieCutPair } from '../engine/ArtLoader';
 import { createPaperMaterial, getSoftCircleMap, PALETTE } from '../engine/PaperMaterials';
 import { SpreadKinematics } from '../spreads/types';
 import { computeWedgeFold, PopUpPrimitive, XRayHelper } from './PopUpPrimitive';
@@ -26,7 +26,7 @@ export class VFoldCabin implements PopUpPrimitive {
   private readonly rightWing = new THREE.Group();
   private readonly windowGlowSprites: THREE.Sprite[] = [];
   private readonly chimneySmoke: THREE.Sprite[] = [];
-  private readonly cabinLight: THREE.PointLight;
+  private readonly cabinLight: THREE.PointLight | null;
   private readonly xray: XRayHelper;
   private readonly textures: THREE.Texture[] = [];
   private readonly zPos: number;
@@ -137,9 +137,13 @@ export class VFoldCabin implements PopUpPrimitive {
     this.rightWing = buildWingCard(1, rightPair);
     this.bisectorGroup.add(this.leftWing, this.rightWing);
 
-    this.cabinLight = new THREE.PointLight('#ffbd59', 0.45, 5.0, 1.7);
-    this.cabinLight.position.set(0, 0.9, 0.95);
-    this.bisectorGroup.add(this.cabinLight);
+    if (!isMobileDevice()) {
+      this.cabinLight = new THREE.PointLight('#ffbd59', 0.45, 5.0, 1.7);
+      this.cabinLight.position.set(0, 0.9, 0.95);
+      this.bisectorGroup.add(this.cabinLight);
+    } else {
+      this.cabinLight = null;
+    }
 
     this.xray = new XRayHelper(this.bisectorGroup, [
       0, 0, 0, 0, cabinH, 0,
@@ -156,7 +160,7 @@ export class VFoldCabin implements PopUpPrimitive {
     const wf = computeWedgeFold(kin.openProgress);
     this.bisectorGroup.visible = wf.visible;
     if (!wf.visible) {
-      this.cabinLight.intensity = 0;
+      if (this.cabinLight) this.cabinLight.intensity = 0;
       return;
     }
 
@@ -174,7 +178,9 @@ export class VFoldCabin implements PopUpPrimitive {
     for (const sp of this.windowGlowSprites) {
       sp.material.opacity = glowOp;
     }
-    this.cabinLight.intensity = this.warmth * 1.55 * wf.p * wf.tuckScale * flicker;
+    if (this.cabinLight) {
+      this.cabinLight.intensity = this.warmth * 1.55 * wf.p * wf.tuckScale * flicker;
+    }
 
     for (const puff of this.chimneySmoke) {
       const cycle = ((elapsed * 0.42 + (puff.userData.phase as number)) % 3) / 3;
