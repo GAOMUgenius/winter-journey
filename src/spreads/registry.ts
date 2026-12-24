@@ -3,6 +3,9 @@ import { skiSpread } from './02-ski';
 import { snowmanSpread } from './02-snowman';
 import { carouselSpread } from './03-carousel';
 import { treeSpread } from './04-tree';
+import { fujiSpread } from './05-fuji';
+import { penguinsSpread } from './06-penguins';
+import { whaleSpread } from './07-whale';
 import { SpreadDefinition } from './types';
 
 /**
@@ -15,5 +18,8 @@ export const SPREAD_REGISTRY: readonly SpreadDefinition[] = [
   skiSpread,
   snowmanSpread,
   carouselSpread,
+  fujiSpread,
+  penguinsSpread,
+  whaleSpread,
   treeSpread,
 ];

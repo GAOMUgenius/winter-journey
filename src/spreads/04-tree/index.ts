@@ -18,7 +18,7 @@ const WISH_TAGS = [
 
 export const treeSpread: SpreadDefinition = {
   id: '04-tree',
-  chapterNumber: 5,
+  chapterNumber: 8,
   title: { zh: '立起来的圣诞树', en: 'The Pop-Up Christmas Tree' },
   caption: {
     zh: '在这圣诞页，整片冬夜的星光，都汇聚成一棵为你亮起的圣诞树。',

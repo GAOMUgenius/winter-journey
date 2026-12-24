@@ -1,6 +1,16 @@
 import { resolvePublicUrl } from '../engine/ArtLoader';
 
-export type AudioMotif = 'cover' | 'aurora' | 'ski' | 'snowman' | 'carousel' | 'tree' | 'back';
+export type AudioMotif =
+  | 'cover'
+  | 'aurora'
+  | 'ski'
+  | 'snowman'
+  | 'carousel'
+  | 'fuji'
+  | 'penguins'
+  | 'whale'
+  | 'tree'
+  | 'back';
 
 // 温润中音五声音阶（Hz，避免刺耳超高频）
 const SOFT_CHIME_SCALE = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];

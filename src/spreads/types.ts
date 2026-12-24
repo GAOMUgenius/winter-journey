@@ -65,6 +65,6 @@ export interface SpreadDefinition {
   widgetTip: { zh: string; en: string };
   theme: StageTheme;
   cameraPreset: CameraPreset;
-  audioMotif: 'aurora' | 'ski' | 'snowman' | 'carousel' | 'tree';
+  audioMotif: 'aurora' | 'ski' | 'snowman' | 'carousel' | 'fuji' | 'penguins' | 'whale' | 'tree';
   build(ctx: SpreadBuildContext): SpreadInstance;
 }
