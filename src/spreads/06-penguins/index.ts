@@ -263,8 +263,8 @@ export const penguinsSpread: SpreadDefinition = {
       window.setTimeout(() => ctx.bus.playChime(6), 140);
       ctx.bus.celebrate(0.8);
       ctx.bus.showToast(
-        '原来和伙伴互相递出圣诞礼物，哪怕只在想象里，也会觉得手心暖暖的',
-        'Even if only in its dreams, exchanging gifts with friends made its little paws feel warm.',
+        '叮铃！小红花和小企鹅们互相递出了系着蝴蝶结的圣诞礼物',
+        'Jingle! Xiaohonghua and the penguins warmly exchanged ribboned Christmas gifts.',
       );
     };
 
@@ -292,8 +292,8 @@ export const penguinsSpread: SpreadDefinition = {
             cardPenguins.hop();
             ctx.bus.celebrate(0.55);
             ctx.bus.showToast(
-              '礼盒悄悄打开——里面装着他想象过无数次的星星糖果与金铃铛',
-              'Inside the little box are the starry treats and golden bell he imagined so many times.',
+              '礼盒悄悄打开——里面装着小企鹅准备的星星糖果与金铃铛',
+              'Inside the little gift box are starry treats and a golden bell from the penguins.',
             );
           }
         },

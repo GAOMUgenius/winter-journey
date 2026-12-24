@@ -370,8 +370,8 @@ export const auroraSpread: SpreadDefinition = {
           ctx.bus.playChime(4);
           ctx.bus.celebrate(0.45);
           ctx.bus.showToast(
-            '小红花仰起小脑袋悄悄想着：如果有一天，也能亲眼看见极光就好了',
-            'Xiaohonghua looked up and whispered: if only I could see the real aurora someday…',
+            '小红花仰起小脑袋，眼里映出整片温柔的冬夜极光',
+            'Xiaohonghua looked up as soft aurora shimmered across his eyes.',
           );
         },
       },

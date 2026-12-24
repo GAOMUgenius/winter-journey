@@ -253,8 +253,8 @@ export const fujiSpread: SpreadDefinition = {
       ctx.bus.playChime(5);
       ctx.bus.celebrate(0.75);
       ctx.bus.showToast(
-        '他把富士山的明信片夹进梦里，想象自己正提着纸灯笼站在雪中',
-        'He tucked a Mount Fuji postcard into his dream, picturing himself standing in the snow.',
+        '富士山的白雪映着纸灯笼暖光，冬夜安静得像一幅画',
+        'Warm paper lantern light shimmered softly against the snows of Mount Fuji.',
       );
     };
 
@@ -276,8 +276,8 @@ export const fujiSpread: SpreadDefinition = {
           ctx.bus.playChime(3);
           ctx.bus.celebrate(0.5);
           ctx.bus.showToast(
-            '如果能穿过覆满白雪的朱红鸟居，铃声一定会替他传到很远的地方吧',
-            'If he could walk beneath the snowy Torii gate, maybe the chimes would travel far away.',
+            '穿过覆满白雪的朱红鸟居，铃声在冬风里轻轻回响',
+            'Beneath the snow-dusted vermilion Torii gate, soft chimes echoed in the winter breeze.',
           );
         },
       },

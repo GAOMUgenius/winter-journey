@@ -222,8 +222,8 @@ export const carouselSpread: SpreadDefinition = {
         ctx.bus.playRatchet();
         ctx.bus.setCarouselSpinning(spinning);
         ctx.bus.showToast(
-          spinning ? '发条轻轻上紧，星光旋转木马在梦里又慢慢转了起来' : '木马缓缓停驻，仿佛怕一停下来，这场暖黄色的梦就要醒了',
-          spinning ? 'Wound gently—the starlit carousel spins on inside its dream.' : 'The carousel pauses softly, as if afraid the warm dream might end.',
+          spinning ? '发条轻轻上紧，星光旋转木马伴着铃声缓缓转了起来' : '木马缓缓停驻，暖黄灯光安静落在小红花的红围巾上',
+          spinning ? 'Wound gently—the starlit carousel began to spin with soft winter chimes.' : 'The carousel paused softly beneath the warm golden canopy light.',
         );
       },
       () => {

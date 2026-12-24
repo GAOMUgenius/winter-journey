@@ -164,8 +164,8 @@ export const whaleSpread: SpreadDefinition = {
       window.setTimeout(() => ctx.bus.playChime(4), 160);
       ctx.bus.celebrate(0.95);
       ctx.bus.showToast(
-        '“圣诞快乐呀，小红花。”——梦里的星海与蓝鲸，轻轻替谁说了这句话',
-        '“Merry Christmas, Xiaohonghua.”—in its dream, the starry sea and whale whispered it softly.',
+        '戴着圣诞帽的蓝鲸跃出星海，洒下一道闪亮的金星水花',
+        'The Santa-hatted blue whale breached the starry sea in a shower of golden sparkles.',
       );
     };
 
@@ -186,8 +186,8 @@ export const whaleSpread: SpreadDefinition = {
           ctx.bus.playChime(5);
           ctx.bus.celebrate(0.55);
           ctx.bus.showToast(
-            '小红花在想象的小木船里挥挥小爪，好像整片大海都在温柔回应他',
-            'Xiaohonghua waved from his imagined wooden boat, as if the whole ocean answered back.',
+            '小红花在小木船里挥挥小爪，向温柔的蓝鲸道一声圣诞快乐',
+            'Xiaohonghua waved from his wooden boat, wishing the gentle blue whale Merry Christmas.',
           );
         },
       },

@@ -8,9 +8,9 @@ import { SkiSlopeMechanism } from '../../primitives/SkiSlope';
 import { SpreadBuildContext, SpreadDefinition, SpreadInstance, SpreadKinematics } from '../types';
 
 const SKI_CHEERS = [
-  { zh: '风在想象里呼呼吹过，小红花好像真的在雪坡上跃出了弧线', en: 'In its daydream, winter wind rushed past as Xiaohonghua soared across the slope.' },
-  { zh: '如果真能戴上雪镜滑一次雪，红围巾一定会迎风飞扬吧', en: 'If it could ever ski down a real hill, its red scarf would surely dance in the breeze.' },
-  { zh: '山谷里叮铃铃的缆车声，全藏在小红花闭上眼时的梦里', en: 'The chiming alpine cable cars echoed softly inside Xiaohonghua’s closed-eye dream.' },
+  { zh: '冬风呼呼吹过耳边，小红花在雪坡上跃出了漂亮的弧线', en: 'Winter wind rushed past as Xiaohonghua soared gracefully across the snowy slope.' },
+  { zh: '红围巾迎风飞扬，细碎的雪粉在木雪板后闪闪发亮', en: 'His red scarf fluttered as sparkling snow drifted behind the tiny wooden skis.' },
+  { zh: '山谷里响起清脆的缆车铃声，伴着小红花一路滑向远方', en: 'Alpine cable car bells chimed softly overhead as Xiaohonghua glided onward.' },
 ];
 
 export const skiSpread: SpreadDefinition = {
@@ -206,8 +206,8 @@ export const skiSpread: SpreadDefinition = {
           ctx.bus.playChime(idx === 0 ? 5 : 7);
           ctx.bus.celebrate(0.35);
           ctx.bus.showToast(
-            '叮铃铃——在梦里的雪山上，复古小红缆车正载着暖灯慢慢滑过',
-            'Ding-a-ling—in its snowy daydream, the vintage red gondola glided gently overhead.',
+            '叮铃铃——复古小红缆车正载着暖灯慢慢滑过雪山上空',
+            'Ding-a-ling—the vintage red ski gondola glided gently across the alpine sky.',
           );
         },
       });
@@ -222,8 +222,8 @@ export const skiSpread: SpreadDefinition = {
         ctx.bus.playChime(6);
         ctx.bus.celebrate(0.4);
         ctx.bus.showToast(
-          '如果真的能滑到山下，小红花想把雪橇上的红礼盒送给遇见的人',
-          'If it ever reached the foot of the slope, it wished to share the red gift on the sled.',
+          '木雪橇上装着系好丝带的小红礼盒，路标铜灯在风雪里微微晃亮',
+          'A tiny ribboned red gift rests on the wooden sled beneath the glowing copper lantern.',
         );
       },
     });

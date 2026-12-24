@@ -243,8 +243,8 @@ export const snowmanSpread: SpreadDefinition = {
         if (val > 0.82 && !peekToastShown) {
           peekToastShown = true;
           ctx.bus.showToast(
-            '他总幻想松树后面藏着伙伴，一探头就能看见谁在等自己',
-            'He liked to imagine a friend hiding behind the pines, waiting just to say hello.',
+            '松树后面悄悄探出一个小脑袋，小红花正眨着眼睛看你',
+            'A fluffy little head peeked out from behind the pines, blinking warmly at you.',
           );
           ctx.bus.playChime(4);
         } else if (val < 0.2) {
@@ -274,8 +274,8 @@ export const snowmanSpread: SpreadDefinition = {
             ctx.bus.playChime(3);
             ctx.bus.celebrate(0.4);
             ctx.bus.showToast(
-              '如果雪人不会融化，冬夜是不是就不会那么安静了？',
-              'If the snowman never melted, would the winter night feel a little less quiet?',
+              '雪人系紧了暖融融的围巾，开心地晃了晃圆滚滚的身子',
+              'Wrapped snugly in his scarf, the snowman wiggled happily in the quiet pines.',
             );
           },
         },

@@ -10,10 +10,10 @@ import { SwayingStarCard } from '../../primitives/SwayingStarCard';
 import { SpreadBuildContext, SpreadDefinition, SpreadInstance, SpreadKinematics } from '../types';
 
 const WISH_TAGS = [
-  { zh: '小红花把所有攒下来的星光，都悄悄挂在了这棵树上', en: 'Xiaohonghua hung every star he ever dreamed of upon this paper tree.' },
+  { zh: '小红花把这一路收集的星光，都悄悄挂在了这棵树上', en: 'Xiaohonghua hung every star gathered along the way upon this Christmas tree.' },
   { zh: '就算外面的雪下了一整夜，这棵树也一直为你亮着', en: 'Even if snow falls all night outside, this tree stays lit for you.' },
-  { zh: '每一枚彩球里，都藏着一句他没说出口的“圣诞快乐”', en: 'Inside every ornament hides an unspoken Merry Christmas.' },
-  { zh: '愿这片纸页里的星海，能替他陪你度过最长的冬夜', en: 'May this paper sky of stars keep you company through the longest winter night.' },
+  { zh: '每一枚彩球里，都藏着一句温柔的“圣诞快乐”', en: 'Inside every ornament hides a gentle Merry Christmas.' },
+  { zh: '愿这片冬夜星海，能替他陪你度过最长的冬夜', en: 'May this winter sky of stars keep you company through the longest winter night.' },
 ];
 
 export const treeSpread: SpreadDefinition = {
@@ -320,8 +320,8 @@ export const treeSpread: SpreadDefinition = {
         window.setTimeout(() => ctx.bus.playChime(7), 440);
         ctx.bus.celebrate(1.6);
         ctx.bus.showToast(
-          '✦ 梦里最亮的那棵圣诞树点亮了！再往后翻一页，看看圣诞夜的尾声吧',
-          '✦ The brightest tree of its dream is lit—turn one more page for the quiet epilogue.',
+          '✦ 圣诞树为你点亮了！点一点树上的彩球，听听冬夜里的风铃祝福',
+          '✦ The Christmas tree is lit! Tap the ornaments to hear the winter chime wishes.',
         );
       } else {
         ctx.bus.playChime(2);
@@ -362,8 +362,8 @@ export const treeSpread: SpreadDefinition = {
           if (opened) {
             ctx.bus.celebrate(0.5);
             ctx.bus.showToast(
-              '礼盒里藏着一枚小小的金铃铛，是他留给翻书人的圣诞回响',
-              'A tiny golden bell rests inside—his quiet Christmas echo left for you.',
+              '礼盒里藏着一枚小小的金铃铛，在圣诞夜发出清脆的回响',
+              'A tiny golden bell rests inside, ringing softly on Christmas Eve.',
             );
           }
         },
@@ -379,8 +379,8 @@ export const treeSpread: SpreadDefinition = {
           ctx.bus.playChime(4);
           ctx.bus.celebrate(0.8);
           ctx.bus.showToast(
-            '小红花捧紧怀里的金星星，在最热闹的梦里悄悄为你许愿',
-            'Xiaohonghua hugged its golden star tight, making a quiet wish for you inside the dream.',
+            '小红花捧紧怀里的金星星，在圣诞树下悄悄为你许下心愿',
+            'Xiaohonghua hugged his golden star tight, making a quiet Christmas wish for you.',
           );
         },
       },
