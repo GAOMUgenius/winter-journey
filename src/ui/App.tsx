@@ -57,9 +57,13 @@ export const App: React.FC = () => {
   const isCover = stop === 0;
   const isBackCover = stop === SPREAD_REGISTRY.length + 1;
   const activeSpread = snap?.activeSpread ?? null;
+  const isSolitude = activeSpread?.id === '08-solitude';
+  const isSolitudeCool = isSolitude && !(snap?.epilogueWarmth ?? false);
 
   return (
-    <div className={`book-shell ${hudRevealed ? 'is-revealed' : 'is-preloading'}`}>
+    <div
+      className={`book-shell ${hudRevealed ? 'is-revealed' : 'is-preloading'} ${isSolitudeCool ? 'is-solitude' : ''} ${isBackCover ? 'is-back-cover' : ''}`}
+    >
       {/* 全屏 Three.js 360° 立体书画布 */}
       <div ref={mountRef} className="canvas-stage" />
 
@@ -88,7 +92,9 @@ export const App: React.FC = () => {
                 ? 'Front Cover · Watercolor Pop-Up Picture Book'
                 : isBackCover
                   ? 'Back Cover · Merry Christmas'
-                  : `Chapter ${activeSpread?.chapterNumber} · ${activeSpread?.title.en}`}
+                  : isSolitude
+                    ? `Epilogue · ${activeSpread?.title.en}`
+                    : `Chapter ${activeSpread?.chapterNumber} · ${activeSpread?.title.en}`}
             </span>
           </div>
         </div>
@@ -134,7 +140,8 @@ export const App: React.FC = () => {
       {/* 底部绘本双语字幕条 + 章节书签导航 */}
       <footer className="bottom-dock">
         {isCover ? null : isBackCover ? (
-          <div className="cover-cta">
+          <div className="cover-cta is-epilogue-blessing">
+            <p className="cover-whisper">其实他哪里也没有去过，却把整片星光折进了梦里</p>
             <p className="cover-quote">
               Merry Christmas · 愿往后每一个夜晚，你都将不再是孤身一人
             </p>
@@ -164,23 +171,33 @@ export const App: React.FC = () => {
 
           <div className="bookmark-dots">
             {Array.from({ length: totalStops }).map((_, idx) => {
+              const spreadDef = idx > 0 && idx < totalStops - 1 ? SPREAD_REGISTRY[idx - 1] : null;
               const label =
                 idx === 0
                   ? '封面'
                   : idx === totalStops - 1
                     ? '封底'
-                    : SPREAD_REGISTRY[idx - 1].title.zh;
-              const isFinale = idx === SPREAD_REGISTRY.length;
+                    : spreadDef!.title.zh;
+              const isTreeFinale = spreadDef?.id === '04-tree';
+              const isEpilogue = spreadDef?.id === '08-solitude';
               return (
                 <button
                   key={idx}
-                  className={`dot-btn ${stop === idx ? 'current' : ''} ${isFinale ? 'finale' : ''}`}
+                  className={`dot-btn ${stop === idx ? 'current' : ''} ${isTreeFinale ? 'finale' : ''} ${isEpilogue ? 'epilogue' : ''}`}
                   onClick={() => engineRef.current?.goToStop(idx)}
                   title={label}
                 >
                   <span className="dot-pip" />
                   <span className="dot-name">
-                    {idx === 0 ? '封面' : idx === totalStops - 1 ? '封底' : isFinale ? '圣诞树' : `0${idx}`}
+                    {idx === 0
+                      ? '封面'
+                      : idx === totalStops - 1
+                        ? '封底'
+                        : isTreeFinale
+                          ? '圣诞树'
+                          : isEpilogue
+                            ? '尾声'
+                            : `0${idx}`}
                   </span>
                 </button>
               );

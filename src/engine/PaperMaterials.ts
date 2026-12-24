@@ -195,6 +195,7 @@ export interface PaperMaterialOptions {
   transparent?: boolean;
   alphaTest?: number;
   emissive?: THREE.ColorRepresentation;
+  emissiveMap?: THREE.Texture;
   emissiveIntensity?: number;
   normalScale?: number;
 }
@@ -218,6 +219,7 @@ export function createPaperMaterial(options: PaperMaterialOptions = {}): THREE.M
     transparent: options.transparent ?? false,
     alphaTest: options.alphaTest ?? 0,
     emissive: options.emissive !== undefined ? new THREE.Color(options.emissive) : new THREE.Color(0x000000),
+    emissiveMap: options.emissiveMap,
     emissiveIntensity: options.emissiveIntensity ?? 0,
   });
   mat.userData.isPaperMaterial = true;

@@ -4,6 +4,13 @@ import { buildChristmasBedroomDecor, TwinkleBulbGroup } from './BedroomDecor';
 import { getSoftCircleMap, PALETTE } from './PaperMaterials';
 import { WindowFireworks } from './WindowFireworks';
 
+export interface PageLightSpec {
+  color: string;
+  intensity: number;
+  position: [number, number, number];
+  distance: number;
+}
+
 export interface StageTheme {
   ambientColor: string;
   keyLightColor: string;
@@ -11,18 +18,41 @@ export interface StageTheme {
   accentGlowColor: string;
   skyTint: string;
   snowDensity: number;
+  /** 跨页自身主光源（灯笼/极光/圣诞树/蜡烛等，局部照亮书页并让四周卧室维持统一静谧夜色） */
+  primaryLight?: PageLightSpec;
+  /** 跨页自身辅助光源（第二盏路灯、弯月、冰屋暖门等） */
+  secondaryLight?: PageLightSpec;
+  /** 窗沿与卧室暖串灯柔和亮度系数 */
+  fairyBrightness?: number;
 }
 
 /**
- * 温馨书房桌面默认氛围主题（明亮温暖的室内光感，绝不黑布隆冬！）
+ * 统一静谧雪夜圣诞卧室基底主题（封面）：
+ * - 全书保持一致的温柔月光暗夜卧室氛围，不再在尾声突然变暗；
+ * - 每一页的明亮与色彩，皆由该页自身灯笼/极光/木马/圣诞树/蜡烛等实体光源局部点亮！
  */
 export const DEFAULT_STAGE_THEME: StageTheme = {
-  ambientColor: '#f8f2e7',
-  keyLightColor: '#fff1d4',
-  keyLightIntensity: 1.68,
-  accentGlowColor: '#f2c166',
-  skyTint: '#ebe2d1',
-  snowDensity: 1.0,
+  ambientColor: '#9fb4cf',
+  keyLightColor: '#cddcf0',
+  keyLightIntensity: 0.96,
+  accentGlowColor: '#ffd996',
+  skyTint: '#c5cfde',
+  snowDensity: 0.92,
+  primaryLight: { color: '#ffd996', intensity: 4.5, position: [0.0, 2.8, 1.3], distance: 8.6 },
+  secondaryLight: { color: '#b4d0f8', intensity: 1.5, position: [-2.0, 2.4, -1.2], distance: 7.4 },
+  fairyBrightness: 0.56,
+};
+
+export const BACK_COVER_STAGE_THEME: StageTheme = {
+  ambientColor: '#9fb4cf',
+  keyLightColor: '#cddcf0',
+  keyLightIntensity: 0.96,
+  accentGlowColor: '#ffd68a',
+  skyTint: '#c5cfde',
+  snowDensity: 0.78,
+  primaryLight: { color: '#ffd68a', intensity: 4.3, position: [0.0, 2.6, 1.2], distance: 8.4 },
+  secondaryLight: { color: '#9fc2f0', intensity: 0.95, position: [-2.0, 2.2, -1.2], distance: 7.2 },
+  fairyBrightness: 0.46,
 };
 
 /**
@@ -39,14 +69,46 @@ export class StageEnvironment {
   readonly keyLight: THREE.DirectionalLight;
   readonly windowFillLight: THREE.DirectionalLight;
   readonly bookGlowLight: THREE.PointLight;
+  readonly pageAccentLight: THREE.PointLight;
 
   private readonly backWallGroup = new THREE.Group();
   private readonly outdoorGroup = new THREE.Group();
   private readonly fireworks: WindowFireworks;
   private readonly outdoorPines: { mesh: THREE.Mesh; baseRotZ: number; phase: number }[] = [];
   private vistaMat!: THREE.MeshBasicMaterial;
-  private fireworksEnabled = false;
-  private nightSkyBlend = 0;
+  private solitudeMode = false;
+  private solitudeBlend = 0;
+  private epilogueWarmTarget = 0;
+  private epilogueWarmBlend = 0;
+
+  private readonly nightAmbientSky = new THREE.Color('#9fb4cf');
+  private readonly nightAmbientGround = new THREE.Color('#8a9ab3');
+  private readonly warmAmbientSky = new THREE.Color('#fbf6ed');
+  private readonly warmAmbientGround = new THREE.Color('#d8c2a0');
+
+  private readonly nightKeyColor = new THREE.Color('#cddcf0');
+  private readonly warmKeyColor = new THREE.Color('#fff0d2');
+
+  private readonly nightWindowFillColor = new THREE.Color('#96bbf0');
+  private readonly warmWindowFillColor = new THREE.Color('#cfe0f7');
+
+  private readonly warmBookLightColor = new THREE.Color('#ffd98a');
+  private readonly warmBookLightPos = new THREE.Vector3(0.0, 3.2, 1.35);
+  private readonly tmpPrimaryColor = new THREE.Color();
+  private readonly tmpPrimaryPos = new THREE.Vector3();
+
+  private readonly targetPrimaryColor = new THREE.Color('#ffd996');
+  private readonly targetPrimaryPos = new THREE.Vector3(0.0, 2.8, 1.3);
+  private targetPrimaryIntensity = 4.5;
+  private targetPrimaryDistance = 8.6;
+
+  private readonly targetSecondaryColor = new THREE.Color('#b4d0f8');
+  private readonly targetSecondaryPos = new THREE.Vector3(-2.0, 2.4, -1.2);
+  private targetSecondaryIntensity = 1.5;
+  private targetSecondaryDistance = 7.4;
+
+  private targetFairyBrightness = 0.56;
+  private currentFairyBrightness = 0.56;
 
   private readonly nearSnowPoints: THREE.Points;
   private readonly nearSnowPositions: Float32Array;
@@ -68,10 +130,6 @@ export class StageEnvironment {
 
   private readonly ownedTextures: THREE.Texture[] = [];
 
-  private readonly targetAmbient = new THREE.Color(DEFAULT_STAGE_THEME.ambientColor);
-  private readonly targetKey = new THREE.Color(DEFAULT_STAGE_THEME.keyLightColor);
-  private readonly targetAccent = new THREE.Color(DEFAULT_STAGE_THEME.accentGlowColor);
-  private targetKeyIntensity = DEFAULT_STAGE_THEME.keyLightIntensity;
   private snowSpeedMultiplier = 1;
   private stardustBoost = 0;
   private dustAnglePhase = 0;
@@ -81,11 +139,11 @@ export class StageEnvironment {
     this.isMobile = isMobile;
     this.group.name = 'StageEnvironment';
 
-    // 1. 温暖明亮的书房室内照明 + 窗外微凉月雪轮廓补光
-    this.ambientLight = new THREE.HemisphereLight('#fbf6ed', '#d8c2a0', isMobile ? 1.52 : 1.38);
+    // 1. 全书统一的静谧月光圣诞夜卧室基底照明（避免翻到尾声时突然整屋变暗）
+    this.ambientLight = new THREE.HemisphereLight('#9fb4cf', '#8a9ab3', isMobile ? 1.06 : 0.94);
     this.group.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight('#fff0d2', isMobile ? 1.78 : 1.68);
+    this.keyLight = new THREE.DirectionalLight('#cddcf0', 0.96);
     this.keyLight.position.set(6.2, 11.4, 7.2);
     this.keyLight.castShadow = true;
     const shadowSize = isMobile ? 512 : 2048;
@@ -101,15 +159,19 @@ export class StageEnvironment {
     this.keyLight.shadow.normalBias = 0.025;
     this.group.add(this.keyLight);
 
-    // 透过背后木窗洒进来的清澈冬日雪光轮廓灯
-    this.windowFillLight = new THREE.DirectionalLight('#cfe0f7', isMobile ? 0.56 : 0.62);
+    // 透过背后木窗洒进来的清澈冬夜月光轮廓补光
+    this.windowFillLight = new THREE.DirectionalLight('#96bbf0', isMobile ? 0.76 : 0.84);
     this.windowFillLight.position.set(-2.5, 6.2, -9.5);
     this.group.add(this.windowFillLight);
 
-    // 书本上方柔和暖光（模拟温暖台灯/吊灯笼罩立体书）
-    this.bookGlowLight = new THREE.PointLight(PALETTE.candleGold, 0.58, 14, 1.5);
-    this.bookGlowLight.position.set(0, 4.2, 1.2);
+    // 双枚常驻跨页局部主/辅光源（随翻页平滑游走至各页极光、路灯、纸灯笼、木马、圣诞树与小蜡烛位置，零着色器重编译！）
+    this.bookGlowLight = new THREE.PointLight('#ffd996', 4.5, 8.6, 1.45);
+    this.bookGlowLight.position.set(0.0, 2.8, 1.3);
     this.group.add(this.bookGlowLight);
+
+    this.pageAccentLight = new THREE.PointLight('#b4d0f8', 1.5, 7.4, 1.45);
+    this.pageAccentLight.position.set(-2.0, 2.4, -1.2);
+    this.group.add(this.pageAccentLight);
 
     // 窗外烟花绽放时映在窗台和桌面上的柔和彩光反光（手机端由 bookGlowLight 顺带融合，省一盏整屏 PointLight！）
     if (!isMobile) {
@@ -915,17 +977,44 @@ export class StageEnvironment {
   }
 
   setTheme(theme: StageTheme): void {
-    this.targetAmbient.set(theme.ambientColor);
-    this.targetKey.set(theme.keyLightColor);
-    this.targetKeyIntensity = theme.keyLightIntensity;
-    this.targetAccent.set(theme.accentGlowColor);
     this.snowSpeedMultiplier = theme.snowDensity;
+
+    const p = theme.primaryLight ?? DEFAULT_STAGE_THEME.primaryLight!;
+    this.targetPrimaryColor.set(p.color);
+    this.targetPrimaryPos.set(p.position[0], p.position[1], p.position[2]);
+    this.targetPrimaryIntensity = p.intensity;
+    this.targetPrimaryDistance = p.distance;
+
+    const s = theme.secondaryLight ?? DEFAULT_STAGE_THEME.secondaryLight!;
+    this.targetSecondaryColor.set(s.color);
+    this.targetSecondaryPos.set(s.position[0], s.position[1], s.position[2]);
+    this.targetSecondaryIntensity = s.intensity;
+    this.targetSecondaryDistance = s.distance;
+
+    this.targetFairyBrightness = theme.fairyBrightness ?? 0.56;
   }
 
-  /** 控制窗外烟花（翻到最后一页圣诞树自动绽放，同时窗外夜色温柔渐深以衬托璀璨礼花！） */
+  /** 控制窗外烟花（翻到第 8 章立起来的圣诞树自动绽放） */
   setFireworksActive(active: boolean): void {
-    this.fireworksEnabled = active;
     this.fireworks.setActive(active);
+  }
+
+  /** 控制终章孤独雪夜氛围 */
+  setSolitudeMode(active: boolean): void {
+    this.solitudeMode = active;
+  }
+
+  /** 点击尾声小蜡烛后，整间卧室与书页柔缓点亮回原本温暖明亮的圣诞夜光感；未点击则保持静谧暗调 */
+  setEpilogueWarmth(lit: boolean): void {
+    this.epilogueWarmTarget = lit ? 1 : 0;
+  }
+
+  getEpilogueWarmBlend(): number {
+    return this.epilogueWarmBlend;
+  }
+
+  getSolitudeBlend(): number {
+    return this.solitudeBlend;
   }
 
   /** 点亮圣诞树时追加窗外三连发盛大烟花 */
@@ -939,11 +1028,50 @@ export class StageEnvironment {
 
   update(dt: number, elapsed: number, camera?: THREE.Camera): void {
     const lerpRate = Math.min(1, dt * 2.8);
-    this.ambientLight.color.lerp(this.targetAmbient, lerpRate);
-    this.keyLight.color.lerp(this.targetKey, lerpRate);
-    this.keyLight.intensity += (this.targetKeyIntensity - this.keyLight.intensity) * lerpRate;
-    this.bookGlowLight.color.lerp(this.targetAccent, lerpRate);
-    this.bookGlowLight.intensity = 0.55 + Math.sin(elapsed * 2.1) * 0.08 + this.stardustBoost * 0.35;
+    this.solitudeBlend += ((this.solitudeMode ? 1 : 0) - this.solitudeBlend) * Math.min(1, dt * 1.9);
+    this.epilogueWarmBlend += (this.epilogueWarmTarget - this.epilogueWarmBlend) * Math.min(1, dt * 1.85);
+    const wb = this.epilogueWarmBlend;
+
+    // 卧室环境光与主光：默认保持静谧月光暗调；点亮尾声蜡烛后平滑绽放回原本温暖明亮的圣诞卧室！
+    this.ambientLight.color.copy(this.nightAmbientSky).lerp(this.warmAmbientSky, wb);
+    this.ambientLight.groundColor.copy(this.nightAmbientGround).lerp(this.warmAmbientGround, wb);
+    this.ambientLight.intensity = THREE.MathUtils.lerp(
+      this.isMobile ? 1.06 : 0.94,
+      this.isMobile ? 1.52 : 1.38,
+      wb,
+    );
+
+    this.keyLight.color.copy(this.nightKeyColor).lerp(this.warmKeyColor, wb);
+    this.keyLight.intensity = THREE.MathUtils.lerp(0.96, this.isMobile ? 1.78 : 1.68, wb);
+
+    this.windowFillLight.color.copy(this.nightWindowFillColor).lerp(this.warmWindowFillColor, wb);
+    this.windowFillLight.intensity = THREE.MathUtils.lerp(
+      this.isMobile ? 0.76 : 0.84,
+      this.isMobile ? 0.56 : 0.62,
+      wb,
+    );
+
+    // 跨页自身主/辅光源平滑迁徙到本页实体灯源（点亮尾声蜡烛后全屋已经足够明亮，自动柔缓收敛局部过曝，保留各页特色微光）
+    const flickerA = 1 + Math.sin(elapsed * 2.5) * 0.045 + Math.sin(elapsed * 6.3) * 0.018;
+    const flickerB = 1 + Math.sin(elapsed * 2.1 + 1.4) * 0.04;
+    this.tmpPrimaryColor.copy(this.targetPrimaryColor).lerp(this.warmBookLightColor, wb * 0.35);
+    this.tmpPrimaryPos.copy(this.targetPrimaryPos).lerp(this.warmBookLightPos, wb * 0.45);
+    const goalPInt = THREE.MathUtils.lerp(this.targetPrimaryIntensity, Math.max(0.75, this.targetPrimaryIntensity * 0.24), wb);
+    const goalPDist = THREE.MathUtils.lerp(this.targetPrimaryDistance, 12.0, wb);
+
+    this.bookGlowLight.color.lerp(this.tmpPrimaryColor, lerpRate);
+    this.bookGlowLight.position.lerp(this.tmpPrimaryPos, lerpRate);
+    this.bookGlowLight.distance += (goalPDist - this.bookGlowLight.distance) * lerpRate;
+    const targetPInt = goalPInt * flickerA + this.stardustBoost * 1.1;
+    this.bookGlowLight.intensity += (targetPInt - this.bookGlowLight.intensity) * lerpRate;
+
+    this.pageAccentLight.color.lerp(this.targetSecondaryColor, lerpRate);
+    this.pageAccentLight.position.lerp(this.targetSecondaryPos, lerpRate);
+    this.pageAccentLight.distance += (this.targetSecondaryDistance - this.pageAccentLight.distance) * lerpRate;
+    const targetSInt =
+      THREE.MathUtils.lerp(this.targetSecondaryIntensity, this.targetSecondaryIntensity * 0.16, wb) * flickerB +
+      this.stardustBoost * 0.45;
+    this.pageAccentLight.intensity += (targetSInt - this.pageAccentLight.intensity) * lerpRate;
 
     this.stardustBoost = Math.max(0, this.stardustBoost - dt * 0.32);
 
@@ -972,18 +1100,19 @@ export class StageEnvironment {
       this.bookGlowLight.intensity += fwGlow * 0.45;
     }
 
-    const targetNight = this.fireworksEnabled ? 1 : 0;
-    this.nightSkyBlend += (targetNight - this.nightSkyBlend) * Math.min(1, dt * 1.8);
+    // 窗外保持一致的深邃雪夜远景；点亮尾声蜡烛后窗景同步柔缓提亮回温馨圣诞夜
     if (this.vistaMat) {
-      const r = THREE.MathUtils.lerp(0.84, 0.68, this.nightSkyBlend) + fwGlow * 0.07;
-      const g = THREE.MathUtils.lerp(0.88, 0.74, this.nightSkyBlend) + fwGlow * 0.05;
-      const b = THREE.MathUtils.lerp(0.95, 0.86, this.nightSkyBlend) + fwGlow * 0.04;
+      const r = THREE.MathUtils.lerp(0.64, 0.84, wb) + fwGlow * 0.08;
+      const g = THREE.MathUtils.lerp(0.72, 0.88, wb) + fwGlow * 0.06;
+      const b = THREE.MathUtils.lerp(0.86, 0.95, wb) + fwGlow * 0.05;
       this.vistaMat.color.setRGB(Math.min(1, r), Math.min(1, g), Math.min(1, b));
     }
 
-    // 窗沿与全屋暖金小串灯呼吸闪烁（仅更新 6 个共享基础材质，零 PBR 耗时！）
+    // 窗沿与全屋暖金小串灯维持温柔深夜微光；点亮尾声蜡烛时整屋串灯同步璀璨点亮！
+    this.currentFairyBrightness += (this.targetFairyBrightness - this.currentFairyBrightness) * Math.min(1, dt * 2.2);
+    const effectiveFairy = THREE.MathUtils.lerp(this.currentFairyBrightness, 1.0, wb);
     for (const b of this.fairyBulbs) {
-      const pulse = 0.84 + Math.sin(elapsed * 2.6 + b.phase) * 0.16 + fwGlow * 0.14;
+      const pulse = (0.84 + Math.sin(elapsed * 2.6 + b.phase) * 0.16 + fwGlow * 0.16) * effectiveFairy;
       b.mat.color.setRGB(
         Math.min(1, 1.0 * pulse),
         Math.min(1, 0.88 * pulse),
@@ -1021,8 +1150,10 @@ export class StageEnvironment {
       dustArr[i * 3 + 2] = Math.sin(a) * r * 0.75;
     }
     dustAttr.needsUpdate = true;
+    const dustSolFade = THREE.MathUtils.lerp(1, 0.45, this.solitudeBlend * (1 - wb));
     (this.stardustPoints.material as THREE.PointsMaterial).opacity =
-      0.42 + Math.sin(elapsed * 1.8) * 0.1 + this.stardustBoost * 0.22;
+      (0.42 + Math.sin(elapsed * 1.8) * 0.1) * dustSolFade +
+      this.stardustBoost * 0.22;
   }
 
   dispose(): void {

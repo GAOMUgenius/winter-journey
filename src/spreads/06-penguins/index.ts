@@ -13,20 +13,23 @@ export const penguinsSpread: SpreadDefinition = {
   chapterNumber: 6,
   title: { zh: '企鹅的圣诞礼物', en: 'Christmas Gifts with Penguins' },
   caption: {
-    zh: '在冰雪闪耀的极地雪原，小红花与戴着围巾的小企鹅们，开心地互换了圣诞礼物。',
-    en: 'Across the sparkling polar snow, Xiaohonghua happily exchanged Christmas gifts with her scarf-clad penguin friends.',
+    zh: '在冰雪闪耀的极地冰原，小红花与企鹅们一起交换了圣诞礼物。',
+    en: 'Across the sparkling polar icefield, Xiaohonghua exchanged Christmas gifts together with the penguins.',
   },
   widgetTip: {
     zh: '点击小红花或小企鹅一起互换圣诞礼物；轻点前方红色 3D 礼盒还能掀盖拆惊喜！',
     en: 'Tap Xiaohonghua or the penguins to exchange gifts, or open the red 3D gift box!',
   },
   theme: {
-    ambientColor: '#eef5fa',
-    keyLightColor: '#fff4df',
-    keyLightIntensity: 1.74,
-    accentGlowColor: '#88c8dc',
-    skyTint: '#ddebf4',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffdc96',
+    skyTint: '#c5cfde',
     snowDensity: 1.05,
+    primaryLight: { color: '#ffdc96', intensity: 5.2, position: [-1.4, 2.0, 0.4], distance: 9.4 },
+    secondaryLight: { color: '#bce4ff', intensity: 4.8, position: [1.8, 2.4, 0.7], distance: 9.6 },
+    fairyBrightness: 0.56,
   },
   cameraPreset: {
     azimuthDeg: 3,
@@ -63,6 +66,7 @@ export const penguinsSpread: SpreadDefinition = {
       backTex: iglooTex.back,
       yawRad: 0.14,
       stackLayer: 1,
+      glowHalos: [{ nx: 0.01, ny: 0.37, size: 1.32, color: '#ffd37d', opacity: 0.56 }],
     });
 
     // 2. 前景左中：捧着红丝带圣诞礼盒递出的小红花（506x603 原比例 0.839）
@@ -79,6 +83,7 @@ export const penguinsSpread: SpreadDefinition = {
       yawRad: 0.2,
       stackLayer: 4,
       swayAmplitude: 0.02,
+      selfGlow: 0.42,
     });
 
     // 3. 前景右中：三只围着围巾毛帽、抱着圣诞礼物的可爱小企鹅（598x512 原比例 1.168）
@@ -95,6 +100,7 @@ export const penguinsSpread: SpreadDefinition = {
       yawRad: -0.2,
       stackLayer: 4,
       swayAmplitude: 0.018,
+      selfGlow: 0.46,
     });
 
     // 4. 三只 3D 平行折圣诞礼盒（中央前方红礼盒可点击掀盖蹦出金铃铛！）
@@ -257,8 +263,8 @@ export const penguinsSpread: SpreadDefinition = {
       window.setTimeout(() => ctx.bus.playChime(6), 140);
       ctx.bus.celebrate(0.8);
       ctx.bus.showToast(
-        '叮铃！小红花和小企鹅们互相递出了系着蝴蝶结的圣诞礼物',
-        'Jingle! Xiaohonghua and the penguins happily exchanged ribboned Christmas gifts!',
+        '原来和伙伴互相递出圣诞礼物，哪怕只在想象里，也会觉得手心暖暖的',
+        'Even if only in its dreams, exchanging gifts with friends made its little paws feel warm.',
       );
     };
 
@@ -286,8 +292,8 @@ export const penguinsSpread: SpreadDefinition = {
             cardPenguins.hop();
             ctx.bus.celebrate(0.55);
             ctx.bus.showToast(
-              '礼盒打开啦！里面是小企鹅准备的闪亮星星糖果与金铃铛',
-              'Pop! Inside the gift box are starry treats and a golden bell from the penguins!',
+              '礼盒悄悄打开——里面装着他想象过无数次的星星糖果与金铃铛',
+              'Inside the little box are the starry treats and golden bell he imagined so many times.',
             );
           }
         },

@@ -51,6 +51,8 @@ export class WhaleOceanMechanism implements PopUpPrimitive {
   private readonly boatMotionPivot = new THREE.Group();
 
   private readonly spraySprites: { sprite: THREE.Sprite; vx: number; vy: number; vz: number; delay: number }[] = [];
+  private readonly boatLanternHalo: THREE.Mesh;
+  private readonly boatLanternMat: THREE.MeshBasicMaterial;
   private readonly waves: WaveCardRuntime[] = [];
 
   private readonly whalePair: { front: THREE.Texture; back: THREE.Texture };
@@ -136,6 +138,7 @@ export class WhaleOceanMechanism implements PopUpPrimitive {
       this.boatPair.front,
       this.boatPair.back,
       true,
+      0.36,
     );
     this.boatMotionPivot.add(boatCard);
 
@@ -144,6 +147,26 @@ export class WhaleOceanMechanism implements PopUpPrimitive {
     this.boatHitMesh = new THREE.Mesh(boatHitGeo, new THREE.MeshBasicMaterial({ visible: false }));
     this.boatHitMesh.name = 'KittyBoatHit';
     this.boatMotionPivot.add(this.boatHitMesh);
+
+    // 船头悬挂黄铜提灯的平面贴合呼吸暖光（平行于船身纸面 z=+0.024，零斜切穿模；点亮尾声蜡烛后自动隐去）
+    this.boatLanternMat = new THREE.MeshBasicMaterial({
+      map: sprayMap,
+      color: new THREE.Color('#ffd47e'),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.boatLanternHalo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.boatLanternMat);
+    this.boatLanternHalo.position.set(boatW * 0.42, boatH * 0.62, 0.024);
+    this.boatLanternHalo.scale.set(0.92, 0.92, 1);
+    this.boatLanternHalo.renderOrder = 6;
+    this.boatLanternHalo.userData.skipXRay = true;
+    this.boatMotionPivot.add(this.boatLanternHalo);
 
     // 小纸撑脚
     const strutMat = createPaperMaterial({ color: PALETTE.paperWarm, roughness: 0.94 });
@@ -288,6 +311,18 @@ export class WhaleOceanMechanism implements PopUpPrimitive {
     this.boatMotionPivot.position.y =
       (Math.sin(elapsed * 1.55 + 0.8) * 0.055 + Math.sin(this.boatRockBoost * Math.PI) * 0.16) * active;
     this.boatMotionPivot.rotation.z = Math.sin(elapsed * 1.45) * 0.045 * rockAmp * active;
+
+    const lanternVis =
+      THREE.MathUtils.smoothstep(kin.openProgress, 0.36, 0.74) * Math.max(0, 1 - (kin.epilogueWarmBlend ?? 0));
+    if (lanternVis < 0.008) {
+      this.boatLanternHalo.visible = false;
+    } else {
+      this.boatLanternHalo.visible = true;
+      const lanternFlicker = 0.92 + Math.sin(elapsed * 3.8) * 0.06 + Math.sin(elapsed * 7.6) * 0.02;
+      this.boatLanternMat.opacity = 0.48 * lanternFlicker * lanternVis;
+      const ls = 0.92 * (0.96 + (lanternFlicker - 0.92) * 0.4);
+      this.boatLanternHalo.scale.set(ls, ls, 1);
+    }
 
     // 3. 更新三层水彩海浪纸片（左右轻缓漂移与轻摇）
     for (const w of this.waves) {

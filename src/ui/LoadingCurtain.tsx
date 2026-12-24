@@ -71,31 +71,31 @@ const AMBIENT_SNOW: AmbientSnow[] = Array.from({ length: 18 }, (_, i) => ({
 function getLoadingCaption(pct: number, phase: CurtainPhase): { zh: string; en: string } {
   if (phase === 'morph' || phase === 'unboxing' || phase === 'revealing') {
     return {
-      zh: '圣诞惊喜已送达，正在为你拆开礼物…',
-      en: 'Unwrapping your starry Christmas story…',
+      zh: '一份折满冬日愿望的圣诞礼物，正在为你拆开…',
+      en: 'Unwrapping a Christmas gift folded with quiet winter wishes…',
     };
   }
   if (pct < 28) {
     return {
-      zh: '小红花正在铺开冬夜星图…',
-      en: 'Xiaohonghua is unfolding the winter starlight…',
+      zh: '小红花正在摊开水彩纸与红围巾…',
+      en: 'Xiaohonghua is laying out watercolor paper and its red scarf…',
     };
   }
   if (pct < 64) {
     return {
-      zh: '正在折起雪山、木屋与旋转木马…',
-      en: 'Folding snowy slopes, cabins & carousel…',
+      zh: '把所有想去的地方，一折一折藏进梦里…',
+      en: 'Folding every wished-for place into a quiet paper dream…',
     };
   }
   if (pct < 96) {
     return {
-      zh: '正在点亮最后一页的圣诞树…',
-      en: 'Lighting the pop-up Christmas tree…',
+      zh: '正在点亮想象里最暖的那棵圣诞树…',
+      en: 'Lighting the warmest Christmas tree it ever dreamed of…',
     };
   }
   return {
-    zh: '马上就好，系上最后一根金色丝带…',
-    en: 'Tying the final golden ribbon…',
+    zh: '纸页间的愿望已折好，系上最后一根金色丝带…',
+    en: 'Every paper wish is folded—tying the final golden ribbon…',
   };
 }
 

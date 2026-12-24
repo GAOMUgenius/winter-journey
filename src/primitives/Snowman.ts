@@ -39,7 +39,7 @@ export class CrossSnowman implements PopUpPrimitive {
     const width = height * (418 / 519);
 
     this.textures = loadDieCutPair('/assets/props/snowman');
-    const card = createDoubleSidedCardMesh(width, height, this.textures.front, this.textures.back, true);
+    const card = createDoubleSidedCardMesh(width, height, this.textures.front, this.textures.back, true, 0.48);
     this.cheerGroup.add(card);
     this.hitMesh = card.children[0] as THREE.Mesh;
 

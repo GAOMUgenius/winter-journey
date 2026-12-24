@@ -14,20 +14,23 @@ export const carouselSpread: SpreadDefinition = {
   chapterNumber: 4,
   title: { zh: '星光旋转木马', en: 'The Starlight Carousel' },
   caption: {
-    zh: '铃声在雪原上转起圈来，木马带着星光，载小红花飞进了一场暖黄色的梦。',
-    en: 'Bells began to spin across the snowy plain, carrying Xiaohonghua into a warm golden dream.',
+    zh: '突然铃声在雪原上转起圈来，木马带着星光，载小红花飞进一场不愿醒来的暖黄色的梦。',
+    en: 'Suddenly, bells began to spin across the snow, and the starlit carousel carried Xiaohonghua into a warm golden dream it never wanted to wake from.',
   },
   widgetTip: {
     zh: '点击或拨动右下方金色发条，控制旋转木马转动与暂停欣赏',
     en: 'Click or wind the golden key to spin or pause the carousel',
   },
   theme: {
-    ambientColor: '#f9f1e6',
-    keyLightColor: '#ffedd0',
-    keyLightIntensity: 1.76,
-    accentGlowColor: '#f2c166',
-    skyTint: '#f2e5d4',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffd67d',
+    skyTint: '#c5cfde',
     snowDensity: 0.95,
+    primaryLight: { color: '#ffd67d', intensity: 6.4, position: [0.0, 2.6, 0.6], distance: 10.2 },
+    secondaryLight: { color: '#ffcb78', intensity: 3.9, position: [-2.2, 2.1, 0.7], distance: 8.8 },
+    fairyBrightness: 0.62,
   },
   cameraPreset: {
     azimuthDeg: 5,
@@ -70,6 +73,7 @@ export const carouselSpread: SpreadDefinition = {
       backTex: lampLTex.back,
       yawRad: 0.34,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 1.05, color: '#ffd47d', opacity: 0.64 }],
     });
     const lampRight = new LayerCard({
       name: 'CarouselLampRight',
@@ -82,6 +86,7 @@ export const carouselSpread: SpreadDefinition = {
       backTex: lampRTex.back,
       yawRad: -0.34,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 1.05, color: '#ffd47d', opacity: 0.64 }],
     });
 
     // 3. 左前景红围巾小麋鹿在广场边仰望小红花骑木马！（视野完全通透）
@@ -113,6 +118,7 @@ export const carouselSpread: SpreadDefinition = {
       backTex: scopeTex.back,
       yawRad: -0.34,
       stackLayer: 2,
+      glowHalos: [{ nx: 0.14, ny: 0.22, size: 0.62, color: '#ffd178', opacity: 0.5 }],
     });
 
     // 5. 四棵环抱游乐场外缘的覆雪水彩冷松（完全避开金色发条）
@@ -216,8 +222,8 @@ export const carouselSpread: SpreadDefinition = {
         ctx.bus.playRatchet();
         ctx.bus.setCarouselSpinning(spinning);
         ctx.bus.showToast(
-          spinning ? '发条上紧，星光旋转木马重新转起来了！' : '木马缓缓停驻，适合 360° 近距离端详小红花',
-          spinning ? 'Carousel spinning!' : 'Carousel paused for 360° close-up viewing',
+          spinning ? '发条轻轻上紧，星光旋转木马在梦里又慢慢转了起来' : '木马缓缓停驻，仿佛怕一停下来，这场暖黄色的梦就要醒了',
+          spinning ? 'Wound gently—the starlit carousel spins on inside its dream.' : 'The carousel pauses softly, as if afraid the warm dream might end.',
         );
       },
       () => {

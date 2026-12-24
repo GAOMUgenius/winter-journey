@@ -130,6 +130,7 @@ export class SkiSlopeMechanism implements PopUpPrimitive {
       this.kittyPair.front,
       this.kittyPair.back,
       true,
+      0.42,
     );
     this.kittyRideGroup.add(kittyCard);
 

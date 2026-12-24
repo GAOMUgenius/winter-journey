@@ -234,7 +234,7 @@ body,
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(94vw, 760px);
+  width: min(96vw, 880px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -247,24 +247,45 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 20px;
-  border-radius: 999px;
+  gap: 3px;
+  padding: 10px 22px;
+  border-radius: 22px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-warm);
   backdrop-filter: blur(14px);
   pointer-events: auto;
   text-align: center;
+  transition:
+    background 0.8s ease,
+    border-color 0.8s ease,
+    box-shadow 0.8s ease;
+}
+
+.cover-cta.is-epilogue-blessing {
+  padding: 11px 24px;
+  border-color: rgba(188, 138, 62, 0.56);
+  box-shadow:
+    0 10px 30px rgba(96, 68, 34, 0.16),
+    0 0 22px rgba(242, 193, 102, 0.18);
+}
+
+.cover-whisper {
+  font-size: 12px;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
 }
 
 .cover-quote {
-  font-size: 13.5px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
 }
 
 .caption-card {
   width: 100%;
+  max-width: 760px;
   padding: 11px 18px;
   border-radius: 16px;
   background: var(--glass-bg);
@@ -277,6 +298,46 @@ body,
   align-items: center;
   gap: 6px;
   text-align: center;
+  transition:
+    background 0.8s ease,
+    border-color 0.8s ease,
+    box-shadow 0.8s ease;
+}
+
+/* 尾声「窗边雪夜」清冷月光纸艺色调（与圣诞树暖金页形成温柔而深刻的情感反差） */
+.book-shell.is-solitude .brand-badge,
+.book-shell.is-solitude .icon-btn,
+.book-shell.is-solitude .caption-card,
+.book-shell.is-solitude .nav-strip,
+.book-shell.is-solitude .wish-toast {
+  background: rgba(236, 242, 250, 0.88);
+  border-color: rgba(114, 136, 166, 0.42);
+  box-shadow: 0 10px 28px rgba(32, 46, 68, 0.14);
+}
+
+.book-shell.is-solitude .caption-zh,
+.book-shell.is-solitude .brand-zh {
+  color: #2f3b4c;
+}
+
+.book-shell.is-solitude .caption-en,
+.book-shell.is-solitude .brand-en {
+  color: #5b6d85;
+}
+
+.book-shell.is-solitude .brand-star {
+  color: #6b88b0;
+}
+
+.book-shell.is-solitude .dot-btn.current {
+  background: rgba(93, 126, 166, 0.15);
+  border-color: rgba(93, 126, 166, 0.5);
+  color: #3d5b82;
+}
+
+.book-shell.is-solitude .dot-btn.current .dot-pip {
+  background: #4e709c;
+  box-shadow: 0 0 6px rgba(93, 126, 166, 0.55);
 }
 
 .caption-zh {
@@ -299,7 +360,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: 6px 10px;
   border-radius: 999px;
   background: var(--glass-bg);
@@ -307,19 +368,25 @@ body,
   box-shadow: var(--shadow-warm);
   backdrop-filter: blur(14px);
   pointer-events: auto;
+  transition:
+    background 0.8s ease,
+    border-color 0.8s ease,
+    box-shadow 0.8s ease;
 }
 
 .nav-arrow {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: none;
   background: rgba(168, 134, 82, 0.12);
   color: var(--ink);
   font-family: var(--font-zh);
   font-size: 12.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -337,22 +404,30 @@ body,
 .bookmark-dots {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .dot-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
+  gap: 4px;
+  padding: 5px 7.5px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-soft);
   font-family: var(--font-zh);
   font-size: 11.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
+  outline: none;
   transition: all 0.18s ease;
+}
+
+.dot-btn:focus-visible,
+.nav-arrow:focus-visible {
+  box-shadow: 0 0 0 2px rgba(184, 132, 46, 0.45);
 }
 
 .dot-pip {
@@ -364,6 +439,10 @@ body,
 
 .dot-btn.finale .dot-pip {
   background: var(--pine);
+}
+
+.dot-btn.epilogue .dot-pip {
+  background: #5d7ea6;
 }
 
 .dot-btn:hover {
@@ -421,12 +500,18 @@ body,
     min-width: 0;
   }
   .dot-btn {
-    padding: 4px 3.5px;
+    padding: 4px 2.8px;
     white-space: nowrap;
     flex-shrink: 0;
   }
   .dot-btn.current {
-    padding: 4px 7px;
+    padding: 4px 6.5px;
+  }
+  .cover-whisper {
+    font-size: 11px;
+  }
+  .cover-quote {
+    font-size: 12.5px;
   }
 }
 
@@ -441,6 +526,13 @@ body,
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: rgba(252, 248, 240, 0.94);
+  }
+  .book-shell.is-solitude .brand-badge,
+  .book-shell.is-solitude .icon-btn,
+  .book-shell.is-solitude .wish-toast,
+  .book-shell.is-solitude .caption-card,
+  .book-shell.is-solitude .nav-strip {
+    background: rgba(236, 242, 250, 0.94);
   }
 }
 

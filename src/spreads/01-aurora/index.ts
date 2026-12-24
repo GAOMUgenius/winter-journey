@@ -13,20 +13,23 @@ export const auroraSpread: SpreadDefinition = {
   chapterNumber: 1,
   title: { zh: '极光与小星球', en: 'Aurora & The Little Planet' },
   caption: {
-    zh: '在很远很远的冬夜雪地，这里迎来了第一缕极光。',
-    en: 'On a snowy winter field far, far away, the very first ribbon of aurora arrived.',
+    zh: '小红花听说，在很远很远的冬夜雪地，会有漫天的极光。',
+    en: 'Xiaohonghua once heard that over a snowy winter field far, far away, the aurora fills the whole sky.',
   },
   widgetTip: {
     zh: '拨动右页复古星盘流转极光与流星；点击空中大星星让它们轻轻摇曳！',
     en: 'Spin the star wheel to shift the aurora, or tap the big swaying stars!',
   },
   theme: {
-    ambientColor: '#eef3f9',
-    keyLightColor: '#fff5e4',
-    keyLightIntensity: 1.7,
-    accentGlowColor: '#6ec4a7',
-    skyTint: '#dde8f2',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#7be8ca',
+    skyTint: '#c5cfde',
     snowDensity: 0.9,
+    primaryLight: { color: '#7eead0', intensity: 4.9, position: [-0.5, 2.6, 0.2], distance: 9.4 },
+    secondaryLight: { color: '#ffe09b', intensity: 4.3, position: [2.0, 2.1, 0.7], distance: 8.8 },
+    fairyBrightness: 0.56,
   },
   cameraPreset: {
     azimuthDeg: 4,
@@ -111,6 +114,7 @@ export const auroraSpread: SpreadDefinition = {
       yawRad: 0.22,
       stackLayer: 3,
       swayAmplitude: 0.018,
+      selfGlow: 0.42,
     });
 
     // 4. 放大版手绘悬星暖金弯月（376x479 原比例 0.785）
@@ -127,6 +131,7 @@ export const auroraSpread: SpreadDefinition = {
       yawRad: -0.22,
       stackLayer: 2,
       swayAmplitude: 0.025,
+      glowHalos: [{ nx: -0.05, ny: 0.55, size: 1.65, color: '#ffe399', opacity: 0.36 }],
     });
 
     // 5. 新增《小王子》浪漫小景：复古黄铜星空望远镜 & 暖光星灯 + 红礼盒（383x380 原比例 1.01）
@@ -142,6 +147,7 @@ export const auroraSpread: SpreadDefinition = {
       backTex: scopeTex.back,
       yawRad: -0.25,
       stackLayer: 3,
+      glowHalos: [{ nx: 0.14, ny: 0.22, size: 0.72, color: '#ffcf76', opacity: 0.5 }],
     });
 
     // 6. 新增两朵悬星水彩软云朵（388x307 原比例 1.264），点缀左右前景与侧空
@@ -364,8 +370,8 @@ export const auroraSpread: SpreadDefinition = {
           ctx.bus.playChime(4);
           ctx.bus.celebrate(0.45);
           ctx.bus.showToast(
-            '小红花仰起小脑袋，眼里映出整片温柔的冬夜极光',
-            'Xiaohonghua looked up as soft aurora shimmered in her eyes.',
+            '小红花仰起小脑袋悄悄想着：如果有一天，也能亲眼看见极光就好了',
+            'Xiaohonghua looked up and whispered: if only I could see the real aurora someday…',
           );
         },
       },

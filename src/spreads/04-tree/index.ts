@@ -10,10 +10,10 @@ import { SwayingStarCard } from '../../primitives/SwayingStarCard';
 import { SpreadBuildContext, SpreadDefinition, SpreadInstance, SpreadKinematics } from '../types';
 
 const WISH_TAGS = [
-  { zh: '愿你的每个冬夜，都被温柔星光照亮', en: 'May gentle starlight warm every winter night.' },
-  { zh: '小红花送你一朵永不凋谢的圣诞小红花', en: 'A little red flower from Xiaohonghua, forever blooming.' },
-  { zh: '愿所有期待的惊喜，都在拆开盒盖时如约而至', en: 'May every joyful wonder arrive right on time.' },
-  { zh: '圣诞快乐，愿你永远保有仰望星空的赤子之心', en: 'Merry Christmas — keep looking up at the stars.' },
+  { zh: '小红花把所有攒下来的星光，都悄悄挂在了这棵树上', en: 'Xiaohonghua hung every star he ever dreamed of upon this paper tree.' },
+  { zh: '就算外面的雪下了一整夜，这棵树也一直为你亮着', en: 'Even if snow falls all night outside, this tree stays lit for you.' },
+  { zh: '每一枚彩球里，都藏着一句他没说出口的“圣诞快乐”', en: 'Inside every ornament hides an unspoken Merry Christmas.' },
+  { zh: '愿这片纸页里的星海，能替他陪你度过最长的冬夜', en: 'May this paper sky of stars keep you company through the longest winter night.' },
 ];
 
 export const treeSpread: SpreadDefinition = {
@@ -21,20 +21,23 @@ export const treeSpread: SpreadDefinition = {
   chapterNumber: 8,
   title: { zh: '立起来的圣诞树', en: 'The Pop-Up Christmas Tree' },
   caption: {
-    zh: '在这圣诞页，整片冬夜的星光，都汇聚成一棵为你亮起的圣诞树。',
-    en: 'On this Christmas page, all the starlight of winter gathers into a Christmas tree glowing just for you.',
+    zh: '圣诞夜，小红花把所有向往过的星光都折进纸里，汇聚成一棵为你亮起的圣诞树。',
+    en: 'On Christmas Eve, Xiaohonghua folded every star he ever longed for into one Christmas tree glowing just for you.',
   },
   widgetTip: {
     zh: '点击树顶金色大星点亮整棵圣诞树；轻点树上彩球听风铃祝福，或掀开树前红礼盒！',
     en: 'Click the golden star topper to illuminate the tree, tap ornaments for wishes, or open the red gift box!',
   },
   theme: {
-    ambientColor: '#f7f1e5',
-    keyLightColor: '#ffefc9',
-    keyLightIntensity: 1.8,
-    accentGlowColor: '#f2c166',
-    skyTint: '#eee2ce',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffd77d',
+    skyTint: '#c5cfde',
     snowDensity: 1.3,
+    primaryLight: { color: '#ffd77d', intensity: 5.2, position: [0.0, 3.15, 1.45], distance: 11.4 },
+    secondaryLight: { color: '#ffbe68', intensity: 3.6, position: [-1.9, 2.2, 1.1], distance: 9.6 },
+    fairyBrightness: 0.72,
   },
   cameraPreset: {
     azimuthDeg: 0,
@@ -153,6 +156,7 @@ export const treeSpread: SpreadDefinition = {
       yawRad: 0.28,
       stackLayer: 4,
       swayAmplitude: 0.02,
+      selfGlow: 0.44,
     });
 
     // 4. 红围巾小麋鹿陪伴在圣诞树右侧仰望灯光！（与右路灯、礼盒错开呼应小红花）
@@ -185,6 +189,7 @@ export const treeSpread: SpreadDefinition = {
       backTex: lampLTex.back,
       yawRad: 0.28,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 1.04, color: '#ffd480', opacity: 0.66 }],
     });
     const lampR = new LayerCard({
       name: 'TreeLampRight',
@@ -197,6 +202,7 @@ export const treeSpread: SpreadDefinition = {
       backTex: lampRTex.back,
       yawRad: -0.28,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 1.04, color: '#ffd480', opacity: 0.66 }],
     });
 
     const scopeTex = loadDieCutPair('/assets/props/telescope-lantern');
@@ -211,6 +217,7 @@ export const treeSpread: SpreadDefinition = {
       backTex: scopeTex.back,
       yawRad: 0.34,
       stackLayer: 3,
+      glowHalos: [{ nx: 0.14, ny: 0.22, size: 0.62, color: '#ffd178', opacity: 0.5 }],
     });
 
     // 6. 四棵远景手绘覆雪冷松树衬托中央巨型圣诞树
@@ -313,8 +320,8 @@ export const treeSpread: SpreadDefinition = {
         window.setTimeout(() => ctx.bus.playChime(7), 440);
         ctx.bus.celebrate(1.6);
         ctx.bus.showToast(
-          '✦ 圣诞树为你点亮了！试试 360° 环视欣赏或轻点树上彩球',
-          '✦ The Christmas tree is lit! Orbit 360° or tap the ornaments',
+          '✦ 梦里最亮的那棵圣诞树点亮了！再往后翻一页，看看圣诞夜的尾声吧',
+          '✦ The brightest tree of its dream is lit—turn one more page for the quiet epilogue.',
         );
       } else {
         ctx.bus.playChime(2);
@@ -355,8 +362,8 @@ export const treeSpread: SpreadDefinition = {
           if (opened) {
             ctx.bus.celebrate(0.5);
             ctx.bus.showToast(
-              '叮铃！礼盒里藏着一枚给小红花的圣诞金铃铛',
-              'Jingle! A tiny golden bell popped out for Xiaohonghua',
+              '礼盒里藏着一枚小小的金铃铛，是他留给翻书人的圣诞回响',
+              'A tiny golden bell rests inside—his quiet Christmas echo left for you.',
             );
           }
         },
@@ -372,8 +379,8 @@ export const treeSpread: SpreadDefinition = {
           ctx.bus.playChime(4);
           ctx.bus.celebrate(0.8);
           ctx.bus.showToast(
-            '小红花捧紧怀里的金星星，悄悄为你许下圣诞心愿',
-            'Xiaohonghua hugged her golden star and made a Christmas wish for you.',
+            '小红花捧紧怀里的金星星，在最热闹的梦里悄悄为你许愿',
+            'Xiaohonghua hugged its golden star tight, making a quiet wish for you inside the dream.',
           );
         },
       },

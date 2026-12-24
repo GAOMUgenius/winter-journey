@@ -6,6 +6,7 @@ import { treeSpread } from './04-tree';
 import { fujiSpread } from './05-fuji';
 import { penguinsSpread } from './06-penguins';
 import { whaleSpread } from './07-whale';
+import { solitudeSpread } from './08-solitude';
 import { SpreadDefinition } from './types';
 
 /**
@@ -22,4 +23,5 @@ export const SPREAD_REGISTRY: readonly SpreadDefinition[] = [
   penguinsSpread,
   whaleSpread,
   treeSpread,
+  solitudeSpread,
 ];

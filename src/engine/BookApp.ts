@@ -5,7 +5,7 @@ import { BookSpine } from './BookSpine';
 import { BookStateMachine } from './BookStateMachine';
 import { BACK_COVER_CAMERA_PRESET, CameraRig, COVER_CAMERA_PRESET } from './CameraRig';
 import { InputArbiter, InteractiveWidget } from './InputArbiter';
-import { DEFAULT_STAGE_THEME, StageEnvironment } from './StageEnvironment';
+import { BACK_COVER_STAGE_THEME, DEFAULT_STAGE_THEME, StageEnvironment } from './StageEnvironment';
 import { SPREAD_REGISTRY } from '../spreads/registry';
 import { SpreadDefinition, SpreadFeedbackBus, SpreadInstance } from '../spreads/types';
 
@@ -21,6 +21,7 @@ export interface BookHudSnapshot {
   activeSpread: SpreadDefinition | null;
   muted: boolean;
   toast: ToastMessage | null;
+  epilogueWarmth: boolean;
 }
 
 /**
@@ -42,6 +43,10 @@ export class BookApp {
   /** 全部 5 个跨页在开场幕布后一次性预挂载并预编译着色器，翻页时零新建、零销毁、零着色器重编译！ */
   private readonly mountedSpreads = new Map<number, SpreadInstance>();
   private lastCameraStop = -999;
+  private epilogueCandleLit = false;
+  private lastSnapWarmth: boolean | null = null;
+  private readonly nightStageBg = new THREE.Color('#c5cfde');
+  private readonly warmStageBg = new THREE.Color('#eee5d4');
 
   private toast: ToastMessage | null = null;
   private toastTimerId: number | null = null;
@@ -87,10 +92,10 @@ export class BookApp {
     this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    // 场景与 360° 温馨童话书房舞台
+    // 场景与统一静谧雪夜 360° 圣诞卧室舞台
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#eee5d4');
-    this.scene.fog = new THREE.FogExp2('#efe5d4', 0.0075);
+    this.scene.background = new THREE.Color('#c5cfde');
+    this.scene.fog = new THREE.FogExp2('#c5cfde', 0.0075);
 
     this.stage = new StageEnvironment(isMobile);
     this.scene.add(this.stage.group);
@@ -161,6 +166,11 @@ export class BookApp {
       },
       showToast: (zh, en) => this.showToast(zh, en),
       setCarouselSpinning: (spinning) => this.audio.setCarouselSpinning(spinning),
+      setEpilogueWarmth: (lit) => {
+        this.epilogueCandleLit = lit;
+        this.stage.setEpilogueWarmth(lit);
+        this.emitSnapshot(true);
+      },
     };
   }
 
@@ -185,18 +195,24 @@ export class BookApp {
       if (stopIndex === 0) {
         this.stage.setTheme(DEFAULT_STAGE_THEME);
         this.stage.setFireworksActive(false);
+        this.stage.setSolitudeMode(false);
+        this.stage.setEpilogueWarmth(this.epilogueCandleLit);
         this.cameraRig.setPreset(COVER_CAMERA_PRESET, immediateCamera);
         this.audio.setMotif('cover');
       } else if (stopIndex > this.spreads.length) {
-        this.stage.setTheme(DEFAULT_STAGE_THEME);
+        this.stage.setTheme(BACK_COVER_STAGE_THEME);
         this.stage.setFireworksActive(false);
+        this.stage.setSolitudeMode(false);
+        this.stage.setEpilogueWarmth(this.epilogueCandleLit);
         this.cameraRig.setPreset(BACK_COVER_CAMERA_PRESET, immediateCamera);
         this.audio.setMotif('back');
       } else {
         const def = this.spreads[stopIndex - 1];
         this.stage.setTheme(def.theme);
-        // 翻到最后一页（立起来的圣诞树）时，窗外自动燃放圣诞夜烟花！
-        this.stage.setFireworksActive(stopIndex === this.spreads.length);
+        // 翻到圣诞树跨页时窗外绽放烟花；尾声蜡烛一旦点亮，整本书每一页都会随之温暖明亮起来
+        this.stage.setFireworksActive(def.id === '04-tree');
+        this.stage.setSolitudeMode(def.id === '08-solitude');
+        this.stage.setEpilogueWarmth(this.epilogueCandleLit);
         this.cameraRig.setPreset(def.cameraPreset, immediateCamera);
         this.audio.setMotif(def.audioMotif as AudioMotif);
       }
@@ -318,8 +334,10 @@ export class BookApp {
     this.spine.update(this.state);
 
     // 合书提前平滑收纳截断（openProgress <= 0.22 时所有立绘已自然收平至零并隐藏，绝不穿透或延迟消失！）
+    const epilogueWarmBlend = this.stage.getEpilogueWarmBlend();
     for (const [spreadIdx, inst] of this.mountedSpreads.entries()) {
       const kin = this.spine.getSpreadKinematics(this.state, spreadIdx);
+      kin.epilogueWarmBlend = epilogueWarmBlend;
       const visible = kin.openProgress > 0.22;
       inst.group.visible = visible;
       if (visible) {
@@ -328,6 +346,11 @@ export class BookApp {
     }
 
     this.stage.update(dt, this.elapsed, this.cameraRig.camera);
+    const wb = this.stage.getEpilogueWarmBlend();
+    (this.scene.background as THREE.Color).copy(this.nightStageBg).lerp(this.warmStageBg, wb);
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.copy(this.scene.background as THREE.Color);
+    }
     this.cameraRig.update(dt);
 
     this.renderer.render(this.scene, this.cameraRig.camera);
@@ -345,17 +368,20 @@ export class BookApp {
     const stop = this.state.nearestStop;
     const muted = this.audio.isMuted;
     const toastId = this.toast?.id ?? -1;
+    const warmth = this.epilogueCandleLit;
     if (
       !force &&
       stop === this.lastSnapStop &&
       muted === this.lastSnapMuted &&
-      toastId === this.lastSnapToastId
+      toastId === this.lastSnapToastId &&
+      warmth === this.lastSnapWarmth
     ) {
       return;
     }
     this.lastSnapStop = stop;
     this.lastSnapMuted = muted;
     this.lastSnapToastId = toastId;
+    this.lastSnapWarmth = warmth;
 
     const spreadIdx = stop - 1;
     const activeSpread =
@@ -367,6 +393,7 @@ export class BookApp {
       activeSpread,
       muted,
       toast: this.toast,
+      epilogueWarmth: warmth,
     });
   }
 

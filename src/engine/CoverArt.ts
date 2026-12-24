@@ -69,14 +69,18 @@ export function createBackCoverTexture(): THREE.CanvasTexture {
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.berryRed;
     ctx.font = 'italic 600 44px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Merry Christmas', cx, 148);
+    ctx.fillText('Merry Christmas', cx, 144);
+
+    ctx.fillStyle = 'rgba(104, 96, 88, 0.84)';
+    ctx.font = '400 22px "Noto Serif SC", "Songti SC", serif';
+    ctx.fillText('一场没离开过窗台的冬日旅行', cx, 190);
 
     ctx.fillStyle = '#4a3d33';
     ctx.font = '400 28px "Noto Serif SC", "Songti SC", serif';
     ctx.fillText('愿往后每一个夜晚，你都将不再是孤身一人', cx, h - 156);
 
     ctx.fillStyle = 'rgba(128, 102, 76, 0.82)';
-    ctx.font = '400 22px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('1225BOOK · A WINTER JOURNEY', cx, h - 106);
+    ctx.font = '400 21px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('A PAPER DREAM FOLDED BY THE WINDOW · 1225BOOK', cx, h - 106);
   }, 1024, 1320);
 }

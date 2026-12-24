@@ -234,7 +234,7 @@ export class CarouselMechanism implements PopUpPrimitive {
 
       // 0 号星光白马背上稳稳坐着更大更清晰的开心举爪欢呼小红花（566x630 原比例 0.898）
       if (i === 0) {
-        const rider = createDoubleSidedCardMesh(0.94, 1.05, kittyRiderTex, kittyRiderTex, true);
+        const rider = createDoubleSidedCardMesh(0.94, 1.05, kittyRiderTex, kittyRiderTex, true, 0.44);
         rider.position.set(-0.1, 1.24, this.horseRingRadius + 0.045);
         horseGroup.add(rider);
       }

@@ -12,20 +12,23 @@ export const fujiSpread: SpreadDefinition = {
   chapterNumber: 5,
   title: { zh: '雪落富士山', en: 'Snowy Mount Fuji' },
   caption: {
-    zh: '大雪轻轻落下，小红花提着暖黄纸灯笼，望见远处静静矗立的雪白富士山。',
-    en: 'As soft winter snow fell, Xiaohonghua raised her warm paper lantern to gaze upon snowy Mount Fuji.',
+    zh: '大雪轻轻落下，小红花停下了脚步，望着远处静静矗立的雪白富士山。',
+    en: 'As soft winter snow fell, Xiaohonghua paused its steps to gaze upon snowy Mount Fuji standing quietly in the distance.',
   },
   widgetTip: {
     zh: '轻点雪白富士山、朱红雪顶鸟居或提灯笼的小红花，点亮冬夜微光与飘雪！',
     en: 'Tap snowy Mount Fuji, the vermilion Torii gate, or lantern-holding Xiaohonghua!',
   },
   theme: {
-    ambientColor: '#f3ede7',
-    keyLightColor: '#ffeed6',
-    keyLightIntensity: 1.72,
-    accentGlowColor: '#f0b868',
-    skyTint: '#e3dce6',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffd080',
+    skyTint: '#c5cfde',
     snowDensity: 1.2,
+    primaryLight: { color: '#ffd080', intensity: 5.6, position: [-0.9, 1.8, 1.0], distance: 9.2 },
+    secondaryLight: { color: '#d4e4ff', intensity: 4.3, position: [1.5, 2.5, 0.1], distance: 9.6 },
+    fairyBrightness: 0.56,
   },
   cameraPreset: {
     azimuthDeg: -4,
@@ -77,6 +80,7 @@ export const fujiSpread: SpreadDefinition = {
       yawRad: -0.16,
       stackLayer: 2,
       swayAmplitude: 0.01,
+      glowHalos: [{ nx: 0, ny: 0.5, size: 1.05, color: '#ffd078', opacity: 0.64 }],
     });
 
     // 3. 提着暖黄纸灯笼仰望富士山的小红花（407x497 原比例 0.819）
@@ -93,6 +97,8 @@ export const fujiSpread: SpreadDefinition = {
       yawRad: 0.22,
       stackLayer: 4,
       swayAmplitude: 0.02,
+      selfGlow: 0.42,
+      glowHalos: [{ nx: 0.36, ny: 0.51, size: 0.88, color: '#ffd37d', opacity: 0.66 }],
     });
 
     // 4. 湖畔覆雪小丘、日式暖光街灯与冬日雪松群
@@ -134,6 +140,7 @@ export const fujiSpread: SpreadDefinition = {
       backTex: lampTex.back,
       yawRad: 0.26,
       stackLayer: 3,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 0.96, color: '#ffd480', opacity: 0.64 }],
     });
     const lampR = new LayerCard({
       name: 'FujiLampR',
@@ -146,6 +153,7 @@ export const fujiSpread: SpreadDefinition = {
       backTex: lampTex.back,
       yawRad: -0.26,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 0.96, color: '#ffd480', opacity: 0.64 }],
     });
 
     const pineTex = loadDieCutPair('/assets/props/pine-tree');
@@ -245,8 +253,8 @@ export const fujiSpread: SpreadDefinition = {
       ctx.bus.playChime(5);
       ctx.bus.celebrate(0.75);
       ctx.bus.showToast(
-        '富士山的白雪映着纸灯笼暖光，冬夜温柔得像童话',
-        'Warm lantern light shimmered softly against the snows of Mount Fuji.',
+        '他把富士山的明信片夹进梦里，想象自己正提着纸灯笼站在雪中',
+        'He tucked a Mount Fuji postcard into his dream, picturing himself standing in the snow.',
       );
     };
 
@@ -268,8 +276,8 @@ export const fujiSpread: SpreadDefinition = {
           ctx.bus.playChime(3);
           ctx.bus.celebrate(0.5);
           ctx.bus.showToast(
-            '穿过覆满白雪的朱红鸟居，铃声在冬风里轻轻回响',
-            'Beneath the snow-dusted Torii gate, soft winter chimes echoed in the breeze.',
+            '如果能穿过覆满白雪的朱红鸟居，铃声一定会替他传到很远的地方吧',
+            'If he could walk beneath the snowy Torii gate, maybe the chimes would travel far away.',
           );
         },
       },

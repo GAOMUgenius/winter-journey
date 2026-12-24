@@ -1,7 +1,20 @@
 import * as THREE from 'three';
-import { createPaperMaterial, PALETTE } from '../engine/PaperMaterials';
+import { createPaperMaterial, getSoftCircleMap, PALETTE } from '../engine/PaperMaterials';
 import { SpreadKinematics } from '../spreads/types';
 import { computeWedgeFold, createDoubleSidedCardMesh, PopUpPrimitive, syncPagePivot, XRayHelper } from './PopUpPrimitive';
+
+export interface LayerCardGlowHalo {
+  /** 相对卡片中心的水平归一化坐标 [-0.5, 0.5] */
+  nx: number;
+  /** 相对卡片底边的竖直归一化坐标 [0, 1] */
+  ny: number;
+  /** 光晕尺寸（世界单位） */
+  size: number;
+  /** 光晕颜色 */
+  color: string;
+  /** 基础透明度（默认 0.55） */
+  opacity?: number;
+}
 
 export interface LayerCardOptions {
   name: string;
@@ -22,6 +35,10 @@ export interface LayerCardOptions {
   withSupportStrut?: boolean;
   /** 开合时的微风轻摆幅度 */
   swayAmplitude?: number;
+  /** 挂在手绘路灯/纸灯笼/弯月/冰屋暖门上的呼吸微光光晕 */
+  glowHalos?: LayerCardGlowHalo[];
+  /** 主角柔和自发光补光系数（保留水彩纹理同时让主角在暗夜氛围里清晰柔和发亮） */
+  selfGlow?: number;
 }
 
 /**
@@ -46,6 +63,7 @@ export class LayerCard implements PopUpPrimitive {
   private readonly xray: XRayHelper;
   private readonly frontTex: THREE.Texture;
   private readonly backTex: THREE.Texture;
+  private readonly glowQuads: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; baseSize: number; baseOpacity: number; phase: number }[] = [];
   private hopTimer = 0;
   private externalRoll = 0;
 
@@ -69,9 +87,50 @@ export class LayerCard implements PopUpPrimitive {
     this.cardPivot.rotation.y = opts.yawRad ?? 0;
     this.pagePivot.add(this.cardPivot);
 
-    const card = createDoubleSidedCardMesh(opts.width, opts.height, opts.frontTex, opts.backTex, true);
+    const card = createDoubleSidedCardMesh(
+      opts.width,
+      opts.height,
+      opts.frontTex,
+      opts.backTex,
+      true,
+      opts.selfGlow ?? 0,
+    );
     this.cardPivot.add(card);
     this.hitMesh = card.children[0] as THREE.Mesh;
+
+    // 可选页内手绘光源呼吸光晕（严格平行贴合在立片正面 z=+0.024 平面，彻底杜绝 billboard 与纸片斜切穿模！仅在暗夜模式亮起，点亮蜡烛后柔缓隐去）
+    if (opts.glowHalos && opts.glowHalos.length > 0) {
+      const glowMap = getSoftCircleMap();
+      for (let i = 0; i < opts.glowHalos.length; i++) {
+        const gh = opts.glowHalos[i];
+        const geo = new THREE.PlaneGeometry(1, 1);
+        const mat = new THREE.MeshBasicMaterial({
+          map: glowMap,
+          color: new THREE.Color(gh.color),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.FrontSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(gh.nx * opts.width, gh.ny * opts.height, 0.024);
+        mesh.scale.set(gh.size, gh.size, 1);
+        mesh.renderOrder = 6;
+        mesh.userData.skipXRay = true;
+        this.cardPivot.add(mesh);
+        this.glowQuads.push({
+          mesh,
+          mat,
+          baseSize: gh.size,
+          baseOpacity: (gh.opacity ?? 0.52) * 0.72,
+          phase: this.swayPhase + i * 1.9,
+        });
+      }
+    }
 
     // 背面精致纸质三角支撑折舌（V-brace），合书时一并压平
     if (opts.withSupportStrut !== false) {
@@ -145,6 +204,24 @@ export class LayerCard implements PopUpPrimitive {
       const s = Math.max(0.02, wf.eased);
       this.strutMesh.scale.set(1, s, s);
     }
+
+    if (this.glowQuads.length > 0) {
+      const visFade = THREE.MathUtils.smoothstep(kin.openProgress, 0.36, 0.74);
+      // 仅在尾声蜡烛熄灭（暗夜模式）时亮起；点亮蜡烛让全屋暖亮后自动淡出归零，柔和不刺眼
+      const nightOnly = Math.max(0, 1 - (kin.epilogueWarmBlend ?? 0));
+      const combined = visFade * nightOnly;
+      for (const gq of this.glowQuads) {
+        if (combined < 0.008) {
+          gq.mesh.visible = false;
+          continue;
+        }
+        gq.mesh.visible = true;
+        const flicker = 0.92 + Math.sin(elapsed * 3.2 + gq.phase) * 0.06 + Math.sin(elapsed * 6.8 + gq.phase) * 0.02;
+        gq.mat.opacity = gq.baseOpacity * flicker * combined;
+        const sz = gq.baseSize * (0.96 + (flicker - 0.92) * 0.45);
+        gq.mesh.scale.set(sz, sz, 1);
+      }
+    }
   }
 
   setXRayMode(enabled: boolean): void {
@@ -160,6 +237,8 @@ export class LayerCard implements PopUpPrimitive {
         obj.geometry.dispose();
         if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
         else obj.material.dispose();
+      } else if (obj instanceof THREE.Sprite) {
+        obj.material.dispose();
       }
     });
   }

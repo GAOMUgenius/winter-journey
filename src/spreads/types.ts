@@ -25,6 +25,8 @@ export interface SpreadKinematics {
   /** 左右内页中缝交界点坐标（供 V-Fold / 旋转木马 / 圣诞树 / 极光精确贴合） */
   bisectorX: number;
   bisectorY: number;
+  /** 尾声蜡烛点亮后的全屋暖亮过渡因子 [0=暗夜模式(页内灯光光晕开启), 1=全屋暖亮(自动隐去多余光晕避免刺眼)] */
+  epilogueWarmBlend?: number;
 }
 
 export interface SpreadFeedbackBus {
@@ -34,6 +36,7 @@ export interface SpreadFeedbackBus {
   celebrate(amount?: number): void;
   showToast(zh: string, en: string): void;
   setCarouselSpinning(spinning: boolean): void;
+  setEpilogueWarmth?(lit: boolean): void;
 }
 
 export interface SpreadBuildContext {
@@ -65,6 +68,6 @@ export interface SpreadDefinition {
   widgetTip: { zh: string; en: string };
   theme: StageTheme;
   cameraPreset: CameraPreset;
-  audioMotif: 'aurora' | 'ski' | 'snowman' | 'carousel' | 'fuji' | 'penguins' | 'whale' | 'tree';
+  audioMotif: 'aurora' | 'ski' | 'snowman' | 'carousel' | 'fuji' | 'penguins' | 'whale' | 'tree' | 'solitude';
   build(ctx: SpreadBuildContext): SpreadInstance;
 }

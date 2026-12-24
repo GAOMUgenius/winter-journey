@@ -12,20 +12,23 @@ export const whaleSpread: SpreadDefinition = {
   chapterNumber: 7,
   title: { zh: '圣诞帽大鲸鱼', en: 'The Santa-Hatted Whale' },
   caption: {
-    zh: '划着挂满暖灯的小木船驶入星海，一头戴着红圣诞帽的大鲸鱼从雪浪里温柔跃起。',
-    en: 'Rowing her lantern-lit wooden boat across the starry sea, Xiaohonghua met a gentle giant whale wearing a Santa hat.',
+    zh: '划着小木船驶入星海，一头蓝鲸也为小红花送来了祝福。',
+    en: 'Rowing a little wooden boat into the starry sea, Xiaohonghua received a Christmas blessing from a gentle blue whale.',
   },
   widgetTip: {
     zh: '点击戴圣诞帽的大鲸鱼看它跃浪喷出星光水花；轻点小木船让小红花随海浪欢快摇摆！',
     en: 'Tap the Santa-hatted whale for a starry breach, or tap Xiaohonghua’s boat to rock on the waves!',
   },
   theme: {
-    ambientColor: '#e4edf6',
-    keyLightColor: '#ffefd4',
-    keyLightIntensity: 1.66,
-    accentGlowColor: '#76b5d4',
-    skyTint: '#d0deec',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffd480',
+    skyTint: '#c5cfde',
     snowDensity: 1.0,
+    primaryLight: { color: '#ffd480', intensity: 3.9, position: [-0.85, 1.75, 1.25], distance: 8.8 },
+    secondaryLight: { color: '#aad6ff', intensity: 4.6, position: [1.7, 2.8, 0.5], distance: 9.8 },
+    fairyBrightness: 0.54,
   },
   cameraPreset: {
     azimuthDeg: -3,
@@ -68,6 +71,7 @@ export const whaleSpread: SpreadDefinition = {
       yawRad: 0.24,
       stackLayer: 1,
       swayAmplitude: 0.024,
+      glowHalos: [{ nx: -0.05, ny: 0.55, size: 1.4, color: '#ffe49e', opacity: 0.42 }],
     });
 
     const cloudTex = loadDieCutPair('/assets/props/star-cloud');
@@ -160,8 +164,8 @@ export const whaleSpread: SpreadDefinition = {
       window.setTimeout(() => ctx.bus.playChime(4), 160);
       ctx.bus.celebrate(0.95);
       ctx.bus.showToast(
-        '呜——戴着圣诞帽的大鲸鱼跃出星海，喷出一道闪亮的金星水花！',
-        'Splash! The Santa-hatted whale breached joyfully and sprayed shimmering golden stars!',
+        '“圣诞快乐呀，小红花。”——梦里的星海与蓝鲸，轻轻替谁说了这句话',
+        '“Merry Christmas, Xiaohonghua.”—in its dream, the starry sea and whale whispered it softly.',
       );
     };
 
@@ -182,8 +186,8 @@ export const whaleSpread: SpreadDefinition = {
           ctx.bus.playChime(5);
           ctx.bus.celebrate(0.55);
           ctx.bus.showToast(
-            '小红花在小木船里挥挥小爪，向戴圣诞帽的大鲸鱼道一声圣诞快乐！',
-            'Xiaohonghua waved warmly from her wooden boat to wish the Santa whale Merry Christmas!',
+            '小红花在想象的小木船里挥挥小爪，好像整片大海都在温柔回应他',
+            'Xiaohonghua waved from his imagined wooden boat, as if the whole ocean answered back.',
           );
         },
       },

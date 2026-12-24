@@ -15,7 +15,7 @@ export const snowmanSpread: SpreadDefinition = {
   chapterNumber: 3,
   title: { zh: '雪人与冬夜松林', en: 'The Snowman in the Pine Forest' },
   caption: {
-    zh: '穿过安静的松林，小红花踮起脚尖，把一半温暖分给了刚堆好的雪人。',
+    zh: '穿过安静的松林，小红花踮起脚尖，把一半温暖分给刚堆好的雪人。',
     en: 'Through the quiet pine forest, Xiaohonghua stood on tiptoe to share its warmth with a newborn snowman.',
   },
   widgetTip: {
@@ -23,12 +23,15 @@ export const snowmanSpread: SpreadDefinition = {
     en: 'Pull the red paper tab on the right to light the cabin & reveal Xiaohonghua peeking!',
   },
   theme: {
-    ambientColor: '#f6f3ec',
-    keyLightColor: '#fff2d8',
-    keyLightIntensity: 1.74,
-    accentGlowColor: '#ffbe6b',
-    skyTint: '#e8e5dd',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffcf7a',
+    skyTint: '#c5cfde',
     snowDensity: 1.1,
+    primaryLight: { color: '#ffcf7a', intensity: 5.5, position: [-0.8, 2.2, 0.5], distance: 9.4 },
+    secondaryLight: { color: '#ffd992', intensity: 4.4, position: [2.2, 2.1, 0.5], distance: 8.8 },
+    fairyBrightness: 0.58,
   },
   cameraPreset: {
     azimuthDeg: -3,
@@ -76,6 +79,7 @@ export const snowmanSpread: SpreadDefinition = {
       yawRad: -0.14,
       stackLayer: 3,
       swayAmplitude: 0.022,
+      selfGlow: 0.42,
     });
 
     // 4. 探头彩蛋：未拉纸条时乖乖藏在右前方松树正后方，拉出纸条才悄悄探出小脑袋！（484x622 原比例 0.778）
@@ -91,6 +95,7 @@ export const snowmanSpread: SpreadDefinition = {
       backTex: peekTex.back,
       yawRad: -0.14,
       stackLayer: 2,
+      selfGlow: 0.42,
     });
     const peekBaseX = 1.88;
 
@@ -124,6 +129,7 @@ export const snowmanSpread: SpreadDefinition = {
       backTex: lampLTex.back,
       yawRad: 0.22,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 0.9, color: '#ffd480', opacity: 0.62 }],
     });
     const lampR = new LayerCard({
       name: 'ForestLampRight',
@@ -136,6 +142,7 @@ export const snowmanSpread: SpreadDefinition = {
       backTex: lampRTex.back,
       yawRad: -0.24,
       stackLayer: 1,
+      glowHalos: [{ nx: 0, ny: 0.77, size: 0.9, color: '#ffd480', opacity: 0.62 }],
     });
 
     // 7. 六棵前中远三层错落的手绘覆雪冷松林（丰满环抱童话木屋与雪人！）
@@ -236,8 +243,8 @@ export const snowmanSpread: SpreadDefinition = {
         if (val > 0.82 && !peekToastShown) {
           peekToastShown = true;
           ctx.bus.showToast(
-            '发现彩蛋：小红花正从松树后悄悄探头看你！',
-            'Easter Egg: Xiaohonghua is peeking out at you!',
+            '他总幻想松树后面藏着伙伴，一探头就能看见谁在等自己',
+            'He liked to imagine a friend hiding behind the pines, waiting just to say hello.',
           );
           ctx.bus.playChime(4);
         } else if (val < 0.2) {
@@ -267,8 +274,8 @@ export const snowmanSpread: SpreadDefinition = {
             ctx.bus.playChime(3);
             ctx.bus.celebrate(0.4);
             ctx.bus.showToast(
-              '雪人系好围巾，开心地晃了晃圆滚滚的身子！',
-              'The snowman wiggled happily in his cozy scarf!',
+              '如果雪人不会融化，冬夜是不是就不会那么安静了？',
+              'If the snowman never melted, would the winter night feel a little less quiet?',
             );
           },
         },

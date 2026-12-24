@@ -10,6 +10,7 @@ export type AudioMotif =
   | 'penguins'
   | 'whale'
   | 'tree'
+  | 'solitude'
   | 'back';
 
 // 温润中音五声音阶（Hz，避免刺耳超高频）

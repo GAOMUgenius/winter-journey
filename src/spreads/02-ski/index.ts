@@ -8,9 +8,9 @@ import { SkiSlopeMechanism } from '../../primitives/SkiSlope';
 import { SpreadBuildContext, SpreadDefinition, SpreadInstance, SpreadKinematics } from '../types';
 
 const SKI_CHEERS = [
-  { zh: '咻——小红花在雪坡上跃出了漂亮的弧线！', en: 'Whoosh! Xiaohonghua soared gracefully across the snowy slope!' },
-  { zh: '红围巾迎风飞扬，雪粉在木雪板后闪闪发亮', en: 'Red scarf fluttering, sparkling snow drifting behind tiny wooden skis.' },
-  { zh: '复古小红缆车叮铃铃滑过雪山上空，为小红花喝彩！', en: 'The vintage alpine cable car chimed overhead as Xiaohonghua glided by!' },
+  { zh: '风在想象里呼呼吹过，小红花好像真的在雪坡上跃出了弧线', en: 'In its daydream, winter wind rushed past as Xiaohonghua soared across the slope.' },
+  { zh: '如果真能戴上雪镜滑一次雪，红围巾一定会迎风飞扬吧', en: 'If it could ever ski down a real hill, its red scarf would surely dance in the breeze.' },
+  { zh: '山谷里叮铃铃的缆车声，全藏在小红花闭上眼时的梦里', en: 'The chiming alpine cable cars echoed softly inside Xiaohonghua’s closed-eye dream.' },
 ];
 
 export const skiSpread: SpreadDefinition = {
@@ -18,20 +18,23 @@ export const skiSpread: SpreadDefinition = {
   chapterNumber: 2,
   title: { zh: '星雪滑雪坡', en: "Xiaohonghua's Snowy Ski Slope" },
   caption: {
-    zh: '踩上小小木雪板，顺着雪坡呼啸滑下，小红花在冬风里划出温暖的弧线。',
-    en: 'On tiny wooden skis, gliding swiftly down the snowy slope, Xiaohonghua painted a warm arc in the winter breeze.',
+    zh: '于是他踩上小小木雪板，顺着雪坡呼啸滑下，在冬风里划出温暖的弧线。',
+    en: 'So he stepped onto tiny wooden skis, gliding swiftly down the snowy slope and painting a warm arc in the winter breeze.',
   },
   widgetTip: {
     zh: '轻点滑雪的小红花看她凌空跃起，或轻点空中缆车听清脆高山铃声！',
     en: 'Tap skiing Xiaohonghua for a snowy ski jump, or tap the alpine cable cars!',
   },
   theme: {
-    ambientColor: '#f3f6fa',
-    keyLightColor: '#fff6e5',
-    keyLightIntensity: 1.76,
-    accentGlowColor: '#8dc4e8',
-    skyTint: '#e3ecf5',
+    ambientColor: '#9fb4cf',
+    keyLightColor: '#cddcf0',
+    keyLightIntensity: 0.96,
+    accentGlowColor: '#ffd898',
+    skyTint: '#c5cfde',
     snowDensity: 1.25,
+    primaryLight: { color: '#ffebd0', intensity: 5.2, position: [-0.4, 3.0, 0.6], distance: 9.6 },
+    secondaryLight: { color: '#ffcf80', intensity: 4.5, position: [2.2, 1.8, 1.0], distance: 8.6 },
+    fairyBrightness: 0.56,
   },
   cameraPreset: {
     azimuthDeg: 3,
@@ -80,6 +83,7 @@ export const skiSpread: SpreadDefinition = {
       yawRad: -0.26,
       stackLayer: 3,
       swayAmplitude: 0.012,
+      glowHalos: [{ nx: 0.06, ny: 0.62, size: 0.85, color: '#ffd37d', opacity: 0.62 }],
     });
 
     // 4. 左右中景覆雪小雪丘，营造层叠滑道景深（685x318 原比例 2.15）
@@ -202,8 +206,8 @@ export const skiSpread: SpreadDefinition = {
           ctx.bus.playChime(idx === 0 ? 5 : 7);
           ctx.bus.celebrate(0.35);
           ctx.bus.showToast(
-            '叮铃铃——复古小红缆车正载着暖灯慢慢滑过雪山上空！',
-            'Ding-a-ling! The vintage red ski gondola glided gently across the alpine sky!',
+            '叮铃铃——在梦里的雪山上，复古小红缆车正载着暖灯慢慢滑过',
+            'Ding-a-ling—in its snowy daydream, the vintage red gondola glided gently overhead.',
           );
         },
       });
@@ -218,8 +222,8 @@ export const skiSpread: SpreadDefinition = {
         ctx.bus.playChime(6);
         ctx.bus.celebrate(0.4);
         ctx.bus.showToast(
-          '木雪橇上装着送给圣诞夜的小红礼盒，路标铜灯微微晃亮',
-          'A tiny red gift rests on the wooden sled beneath the glowing lantern.',
+          '如果真的能滑到山下，小红花想把雪橇上的红礼盒送给遇见的人',
+          'If it ever reached the foot of the slope, it wished to share the red gift on the sled.',
         );
       },
     });

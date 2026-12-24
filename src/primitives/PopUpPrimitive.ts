@@ -445,6 +445,7 @@ export function createDoubleSidedCardMesh(
   frontTex: THREE.Texture,
   backTex: THREE.Texture,
   pivotBottom = true,
+  selfGlow = 0,
 ): THREE.Group {
   const card = new THREE.Group();
   const geo = new THREE.PlaneGeometry(width, height);
@@ -459,6 +460,13 @@ export function createDoubleSidedCardMesh(
     alphaTest: 0.25,
     side: THREE.FrontSide,
     roughness: 0.9,
+    ...(selfGlow > 0
+      ? {
+          emissive: '#fff8ee',
+          emissiveMap: frontTex,
+          emissiveIntensity: selfGlow,
+        }
+      : {}),
   });
 
   const backMat = createPaperMaterial({
@@ -468,6 +476,13 @@ export function createDoubleSidedCardMesh(
     alphaTest: 0.25,
     side: THREE.FrontSide,
     roughness: 0.93,
+    ...(selfGlow > 0
+      ? {
+          emissive: '#fff4e4',
+          emissiveMap: backTex,
+          emissiveIntensity: selfGlow * 0.45,
+        }
+      : {}),
   });
 
   const frontMesh = new THREE.Mesh(geo, frontMat);

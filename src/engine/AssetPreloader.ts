@@ -97,13 +97,24 @@ const DEFERRED_BOOK_ASSETS: readonly string[] = [
   '/assets/props/christmas-whale.back.webp',
   '/assets/props/ocean-wave.front.webp',
   '/assets/props/ocean-wave.back.webp',
-  // 第八跨页（终章）：立起来的圣诞树
+  // 第八跨页：立起来的圣诞树
   '/assets/spreads/04-tree/left.webp',
   '/assets/spreads/04-tree/right.webp',
   '/assets/kitty/wish.front.webp',
   '/assets/kitty/wish.back.webp',
   '/assets/props/tree-fin.front.webp',
   '/assets/props/tree-fin.back.webp',
+  // 第九跨页（尾声）：窗边雪夜
+  '/assets/spreads/08-solitude/left.webp',
+  '/assets/spreads/08-solitude/right.webp',
+  '/assets/kitty/solitude.front.webp',
+  '/assets/kitty/solitude.back.webp',
+  '/assets/props/solitude-window.front.webp',
+  '/assets/props/solitude-window.back.webp',
+  '/assets/props/paper-dreams.front.webp',
+  '/assets/props/paper-dreams.back.webp',
+  '/assets/props/solitude-candle.front.webp',
+  '/assets/props/solitude-candle.back.webp',
 ];
 
 export interface PreloadState {
