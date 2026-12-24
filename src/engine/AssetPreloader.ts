@@ -175,6 +175,39 @@ function waitFontsWithTimeout(timeoutMs: number): Promise<void> {
   });
 }
 
+let preloadedCandleAudioUrl: string | null = null;
+
+/** 获取开场预加载完成并缓存在内存中的 33 秒尾声蜡烛纯音频 Blob URL（零缓冲秒播） */
+export function getPreloadedCandleAudioUrl(): string | null {
+  return preloadedCandleAudioUrl;
+}
+
+function preloadCandleSpecialAudio(timeoutMs: number, signal?: AbortSignal): Promise<void> {
+  if (preloadedCandleAudioUrl) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const timer = window.setTimeout(done, timeoutMs);
+
+    fetch(resolvePublicUrl('/audio/candle-special.m4a'), { signal })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob && blob.size > 0 && !preloadedCandleAudioUrl) {
+          preloadedCandleAudioUrl = URL.createObjectURL(blob);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(timer);
+        done();
+      });
+  });
+}
+
 function warmBgmMetadata(timeoutMs: number): Promise<void> {
   return new Promise((resolve) => {
     let settled = false;
@@ -208,7 +241,7 @@ export function preloadBookAssets(
   const mobile = isMobileDevice();
   // 全部 5 个跨页都在幕布后预挂载，因此幕布期统一温和预热全部 62 张独立 WebP，进场后翻每一页均 0 纹理加载卡顿！
   const eagerList = [...CRITICAL_BOOK_ASSETS, ...DEFERRED_BOOK_ASSETS];
-  const total = eagerList.length + 2; // +1 字体 +1 音频清单
+  const total = eagerList.length + 3; // +1 字体 +1 音频清单 +1 尾声 33 秒纯音频
   let loaded = 0;
 
   const emit = () => {
@@ -241,8 +274,9 @@ export function preloadBookAssets(
 
   const fontTask = waitFontsWithTimeout(mobile ? 350 : 500).then(bump);
   const bgmTask = warmBgmMetadata(1600).then(bump);
+  const candleAudioTask = preloadCandleSpecialAudio(9000, signal).then(bump);
 
-  return Promise.all([...workers, fontTask, bgmTask]).then(() => {
+  return Promise.all([...workers, fontTask, bgmTask, candleAudioTask]).then(() => {
     if (!signal?.aborted) {
       loaded = total;
       emit();

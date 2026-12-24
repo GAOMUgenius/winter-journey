@@ -1,4 +1,5 @@
 import { isMobileDevice, resolvePublicUrl } from '../engine/ArtLoader';
+import { getPreloadedCandleAudioUrl } from '../engine/AssetPreloader';
 
 export type AudioMotif =
   | 'cover'
@@ -36,6 +37,7 @@ export class AudioEngine {
 
   // 尾声蜡烛专属 33 秒纯音频：点击蜡烛时淡出主 BGM 并播放，播放中再点不重播，播完无缝接回主 BGM
   private specialAudio: HTMLAudioElement | null = null;
+  private specialAudioSrc: string | null = null;
   private specialActive = false;
   private specialFadeTimerId: number | null = null;
   private readonly targetSpecialVolume = 0.65;
@@ -47,7 +49,6 @@ export class AudioEngine {
 
   constructor() {
     this.probeBgmFile();
-    this.ensureSpecialAudio();
     window.addEventListener('pointerdown', this.onUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', this.onUserGesture, { capture: true, passive: true });
   }
@@ -149,8 +150,17 @@ export class AudioEngine {
   }
 
   private ensureSpecialAudio(): HTMLAudioElement {
-    if (this.specialAudio) return this.specialAudio;
-    const audio = new Audio(resolvePublicUrl('/audio/candle-special.m4a'));
+    const preloaded = getPreloadedCandleAudioUrl();
+    const desiredSrc = preloaded ?? resolvePublicUrl('/audio/candle-special.m4a');
+    if (this.specialAudio) {
+      if (preloaded && this.specialAudioSrc !== preloaded && !this.specialActive && this.specialAudio.paused) {
+        this.specialAudio.src = preloaded;
+        this.specialAudioSrc = preloaded;
+      }
+      return this.specialAudio;
+    }
+    const audio = new Audio(desiredSrc);
+    this.specialAudioSrc = desiredSrc;
     audio.preload = 'auto';
     audio.loop = false;
     audio.volume = 0;
