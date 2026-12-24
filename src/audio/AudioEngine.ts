@@ -1,4 +1,4 @@
-import { resolvePublicUrl } from '../engine/ArtLoader';
+import { isMobileDevice, resolvePublicUrl } from '../engine/ArtLoader';
 
 export type AudioMotif =
   | 'cover'
@@ -34,6 +34,12 @@ export class AudioEngine {
   private fadeTimerId: number | null = null;
   private readonly targetBgmVolume = 0.44;
 
+  // 尾声蜡烛专属 33 秒纯音频：点击蜡烛时淡出主 BGM 并播放，播放中再点不重播，播完无缝接回主 BGM
+  private specialAudio: HTMLAudioElement | null = null;
+  private specialActive = false;
+  private specialFadeTimerId: number | null = null;
+  private readonly targetSpecialVolume = 0.65;
+
   private muted = false;
   private unlocked = false;
   private lastTurnSoundTime = 0;
@@ -41,6 +47,7 @@ export class AudioEngine {
 
   constructor() {
     this.probeBgmFile();
+    this.ensureSpecialAudio();
     window.addEventListener('pointerdown', this.onUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', this.onUserGesture, { capture: true, passive: true });
   }
@@ -51,7 +58,7 @@ export class AudioEngine {
     if (
       this.unlocked &&
       this.bgmProbed &&
-      (!this.bgmAvailable || this.muted || (this.bgmAudio && !this.bgmAudio.paused))
+      (!this.bgmAvailable || this.muted || this.specialActive || (this.bgmAudio && !this.bgmAudio.paused))
     ) {
       window.removeEventListener('pointerdown', this.onUserGesture, true);
       window.removeEventListener('keydown', this.onUserGesture, true);
@@ -73,7 +80,7 @@ export class AudioEngine {
   unlock(): void {
     if (this.unlocked) {
       if (this.ctx?.state === 'suspended') void this.ctx.resume();
-      if (this.bgmAudio && this.bgmAvailable && !this.muted && this.bgmAudio.paused) {
+      if (!this.specialActive && this.bgmAudio && this.bgmAvailable && !this.muted && this.bgmAudio.paused) {
         this.startBgmWithFade();
       }
       return;
@@ -105,7 +112,7 @@ export class AudioEngine {
     }
 
     this.unlocked = true;
-    if (this.bgmAudio && this.bgmAvailable && !this.muted && this.bgmAudio.paused) {
+    if (!this.specialActive && this.bgmAudio && this.bgmAvailable && !this.muted && this.bgmAudio.paused) {
       this.startBgmWithFade();
     }
   }
@@ -136,9 +143,31 @@ export class AudioEngine {
     audio.volume = 0;
     this.bgmAudio = audio;
     this.bgmAvailable = true;
-    if (!this.muted) {
+    if (!this.muted && !this.specialActive) {
       this.startBgmWithFade();
     }
+  }
+
+  private ensureSpecialAudio(): HTMLAudioElement {
+    if (this.specialAudio) return this.specialAudio;
+    const audio = new Audio(resolvePublicUrl('/audio/candle-special.m4a'));
+    audio.preload = 'auto';
+    audio.loop = false;
+    audio.volume = 0;
+
+    const resumeBgmAfterSpecial = () => {
+      this.clearSpecialFadeTimer();
+      this.specialActive = false;
+      if (!this.disposed && !this.muted && this.bgmAudio && this.bgmAvailable) {
+        this.startBgmWithFade();
+      }
+    };
+
+    audio.addEventListener('ended', resumeBgmAfterSpecial);
+    audio.addEventListener('error', resumeBgmAfterSpecial);
+
+    this.specialAudio = audio;
+    return audio;
   }
 
   private clearFadeTimer(): void {
@@ -148,17 +177,113 @@ export class AudioEngine {
     }
   }
 
+  private clearSpecialFadeTimer(): void {
+    if (this.specialFadeTimerId !== null) {
+      window.clearInterval(this.specialFadeTimerId);
+      this.specialFadeTimerId = null;
+    }
+  }
+
+  private fadeOutAndPauseBgm(): void {
+    const audio = this.bgmAudio;
+    if (!audio || audio.paused) return;
+    this.clearFadeTimer();
+    // 移动端（尤其 iOS Safari）HTMLAudioElement.volume 只读，直接平滑暂停避免两首歌叠音
+    if (isMobileDevice()) {
+      audio.pause();
+      return;
+    }
+    let vol = Math.min(audio.volume, this.targetBgmVolume);
+    this.fadeTimerId = window.setInterval(() => {
+      if (!this.bgmAudio || this.bgmAudio !== audio || !this.specialActive) {
+        this.clearFadeTimer();
+        return;
+      }
+      vol = Math.max(0, vol - 0.06);
+      audio.volume = vol;
+      if (vol <= 0.001) {
+        audio.volume = 0;
+        audio.pause();
+        this.clearFadeTimer();
+      }
+    }, 35);
+  }
+
+  private fadeInSpecialAudio(): void {
+    const audio = this.specialAudio;
+    if (!audio || this.muted || !this.specialActive) return;
+    this.clearSpecialFadeTimer();
+    let vol = audio.volume;
+    this.specialFadeTimerId = window.setInterval(() => {
+      if (!this.specialAudio || this.specialAudio !== audio || this.muted || !this.specialActive) {
+        this.clearSpecialFadeTimer();
+        return;
+      }
+      vol = Math.min(this.targetSpecialVolume, vol + 0.06);
+      audio.volume = vol;
+      if (vol >= this.targetSpecialVolume) {
+        this.clearSpecialFadeTimer();
+      }
+    }, 35);
+  }
+
+  /**
+   * 点击尾声蜡烛时播放 33 秒纯音频：
+   * - 若当前已在播放该 33 秒音频，直接忽略（绝不中断、绝不重播）
+   * - 播放前平滑淡出暂停主 BGM，播完自动淡入接回《圣诞快乐劳伦斯先生》
+   */
+  playCandleSpecial(): boolean {
+    if (this.disposed || this.muted) return false;
+    if (
+      this.specialActive ||
+      (this.specialAudio && !this.specialAudio.paused && !this.specialAudio.ended)
+    ) {
+      return false;
+    }
+
+    const special = this.ensureSpecialAudio();
+    this.specialActive = true;
+    this.fadeOutAndPauseBgm();
+    this.clearSpecialFadeTimer();
+
+    try {
+      special.currentTime = 0;
+    } catch {
+      // 元数据未完全就绪时忽略 seek，默认从 0 开始播放
+    }
+    special.volume = 0.04;
+
+    void special
+      .play()
+      .then(() => {
+        if (this.disposed || this.muted || !this.specialActive) return;
+        this.fadeInSpecialAudio();
+      })
+      .catch(() => {
+        this.specialActive = false;
+        if (!this.disposed && !this.muted && this.bgmAudio && this.bgmAvailable) {
+          this.startBgmWithFade();
+        }
+      });
+
+    return true;
+  }
+
   private startBgmWithFade(): void {
     const audio = this.bgmAudio;
-    if (!audio || !this.bgmAvailable || this.muted) return;
+    if (!audio || !this.bgmAvailable || this.muted || this.specialActive) return;
     this.clearFadeTimer();
     audio.volume = Math.min(audio.volume, 0.02);
     void audio
       .play()
       .then(() => {
+        if (!this.bgmAudio || this.bgmAudio !== audio || this.muted || this.specialActive) {
+          audio.pause();
+          return;
+        }
         let vol = audio.volume;
         this.fadeTimerId = window.setInterval(() => {
-          if (!this.bgmAudio || this.bgmAudio !== audio || this.muted) {
+          if (!this.bgmAudio || this.bgmAudio !== audio || this.muted || this.specialActive) {
             this.clearFadeTimer();
             return;
           }
@@ -201,14 +326,25 @@ export class AudioEngine {
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.34, this.ctx.currentTime, 0.06);
     }
-    if (this.bgmAudio && this.bgmAvailable) {
-      if (this.muted) {
-        this.clearFadeTimer();
+    if (this.muted) {
+      this.clearFadeTimer();
+      this.clearSpecialFadeTimer();
+      if (this.bgmAudio && this.bgmAvailable) {
         this.bgmAudio.volume = 0;
         this.bgmAudio.pause();
-      } else {
-        this.startBgmWithFade();
       }
+      if (this.specialAudio && !this.specialAudio.paused) {
+        this.specialAudio.volume = 0;
+        this.specialAudio.pause();
+      }
+    } else if (this.specialActive && this.specialAudio && !this.specialAudio.ended) {
+      this.specialAudio.volume = Math.min(this.specialAudio.volume, 0.04);
+      void this.specialAudio
+        .play()
+        .then(() => this.fadeInSpecialAudio())
+        .catch(() => {});
+    } else if (this.bgmAudio && this.bgmAvailable) {
+      this.startBgmWithFade();
     }
     return this.muted;
   }
@@ -307,6 +443,12 @@ export class AudioEngine {
     window.removeEventListener('pointerdown', this.onUserGesture, true);
     window.removeEventListener('keydown', this.onUserGesture, true);
     this.clearFadeTimer();
+    this.clearSpecialFadeTimer();
+    this.specialActive = false;
+    if (this.specialAudio) {
+      this.specialAudio.pause();
+      this.specialAudio = null;
+    }
     if (this.bgmAudio) {
       this.bgmAudio.pause();
       this.bgmAudio = null;

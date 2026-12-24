@@ -176,19 +176,25 @@ export const solitudeSpread: SpreadDefinition = {
     const triggerCandleWish = () => {
       candleLit = !candleLit;
       ctx.bus.setEpilogueWarmth?.(candleLit);
+      // 点击蜡烛即播放 33 秒纯音频；若已在播放则不中断不重播，播完后自动接回《圣诞快乐劳伦斯先生》
+      const startedSpecial = ctx.bus.playCandleSpecialAudio?.() ?? false;
       if (candleLit) {
         candleWarmBoost = 1;
         loneStar.nudge();
-        ctx.bus.playChime(2);
-        window.setTimeout(() => ctx.bus.playChime(4), 160);
-        window.setTimeout(() => ctx.bus.playChime(7), 320);
+        if (!startedSpecial) {
+          ctx.bus.playChime(2);
+          window.setTimeout(() => ctx.bus.playChime(4), 160);
+          window.setTimeout(() => ctx.bus.playChime(7), 320);
+        }
         ctx.bus.celebrate(0.85);
         ctx.bus.showToast(
           '一盏微光点亮了整间雪夜小屋——就算这个圣诞夜只有自己，温暖也会照亮你。',
           'One small flame warmed the entire snowy room—even on a quiet night, warmth finds you.',
         );
       } else {
-        ctx.bus.playChime(1);
+        if (!startedSpecial) {
+          ctx.bus.playChime(1);
+        }
         ctx.bus.showToast(
           '烛火轻轻收起微光，屋里又回到了安静落雪的冬夜。',
           'The flame softened back down, returning the room to the quiet snowy midnight.',

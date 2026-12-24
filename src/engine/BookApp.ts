@@ -171,6 +171,7 @@ export class BookApp {
         this.stage.setEpilogueWarmth(lit);
         this.emitSnapshot(true);
       },
+      playCandleSpecialAudio: () => this.audio.playCandleSpecial(),
     };
   }
 

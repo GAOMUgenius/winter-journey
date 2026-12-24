@@ -37,6 +37,8 @@ export interface SpreadFeedbackBus {
   showToast(zh: string, en: string): void;
   setCarouselSpinning(spinning: boolean): void;
   setEpilogueWarmth?(lit: boolean): void;
+  /** 触发尾声蜡烛 33 秒专属音频（正在播放时不重新播放，播完自动接回主 BGM）；返回是否本次新启动了播放 */
+  playCandleSpecialAudio?(): boolean;
 }
 
 export interface SpreadBuildContext {

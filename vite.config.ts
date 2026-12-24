@@ -10,7 +10,7 @@ function resolveBgmTrack(): { url: string | null; name: string | null } {
   if (!fs.existsSync(audioDir)) return { url: null, name: null };
   const files = fs
     .readdirSync(audioDir)
-    .filter((f) => AUDIO_EXT_RE.test(f) && !f.startsWith('.'))
+    .filter((f) => AUDIO_EXT_RE.test(f) && !f.startsWith('.') && !/^candle-special\./i.test(f))
     .sort((a, b) => {
       const aIsBgm = /^bgm\./i.test(a) ? 0 : 1;
       const bIsBgm = /^bgm\./i.test(b) ? 0 : 1;

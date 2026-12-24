@@ -239,7 +239,7 @@ export function preloadBookAssets(
     }
   });
 
-  const fontTask = waitFontsWithTimeout(mobile ? 1100 : 1600).then(bump);
+  const fontTask = waitFontsWithTimeout(mobile ? 350 : 500).then(bump);
   const bgmTask = warmBgmMetadata(1600).then(bump);
 
   return Promise.all([...workers, fontTask, bgmTask]).then(() => {

@@ -8,11 +8,12 @@
     <link rel="preload" as="image" href="./assets/ui/candy-cane.webp" />
     <link rel="preload" as="image" href="./assets/ui/gift-box-lid.webp" />
     <link rel="preload" as="image" href="./assets/ui/gift-box-body.webp" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 零阻塞字体策略：优先秒用本地系统宋体/衬线体渲染首屏，后台异步加载国内镜像字体，彻底消除外网字体白屏卡死 -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Serif+SC:wght@400;500;600&display=swap"
       rel="stylesheet"
+      href="https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Serif+SC:wght@400;500;600&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
   </head>
   <body>

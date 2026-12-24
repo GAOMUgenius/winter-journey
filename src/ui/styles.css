@@ -10,8 +10,8 @@
   --glass-bg: rgba(252, 248, 240, 0.84);
   --glass-border: rgba(168, 134, 82, 0.34);
   --shadow-warm: 0 10px 28px rgba(82, 62, 38, 0.14);
-  --font-zh: 'Noto Serif SC', 'Songti SC', 'PingFang SC', serif;
-  --font-en: 'Cormorant Garamond', Georgia, serif;
+  --font-zh: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+  --font-en: 'Cormorant Garamond', 'Baskerville', 'Palatino Linotype', Georgia, serif;
 }
 
 * {
