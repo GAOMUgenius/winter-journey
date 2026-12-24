@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { loadWatercolorTexture } from './ArtLoader';
-import { buildChristmasBedroomDecor } from './BedroomDecor';
+import { buildChristmasBedroomDecor, TwinkleBulbGroup } from './BedroomDecor';
 import { getSoftCircleMap, PALETTE } from './PaperMaterials';
 import { WindowFireworks } from './WindowFireworks';
 
@@ -59,11 +59,12 @@ export class StageEnvironment {
   private readonly stardustPoints: THREE.Points;
   private readonly stardustBase: Float32Array;
 
-  private readonly fairyBulbs: { mat: THREE.MeshStandardMaterial; phase: number }[] = [];
+  private readonly isMobile: boolean;
+  private readonly fairyBulbs: TwinkleBulbGroup[] = [];
   private readonly candleFlame: THREE.Sprite;
-  private readonly candleLight: THREE.PointLight;
+  private readonly candleLight: THREE.PointLight | null;
   private readonly cocoaSteam: THREE.Sprite[] = [];
-  private readonly fireworkBounceLight: THREE.PointLight;
+  private readonly fireworkBounceLight: THREE.PointLight | null;
 
   private readonly ownedTextures: THREE.Texture[] = [];
 
@@ -77,16 +78,17 @@ export class StageEnvironment {
   private dustRisePhase = 0;
 
   constructor(isMobile: boolean) {
+    this.isMobile = isMobile;
     this.group.name = 'StageEnvironment';
 
     // 1. 温暖明亮的书房室内照明 + 窗外微凉月雪轮廓补光
-    this.ambientLight = new THREE.HemisphereLight('#fbf6ed', '#d8c2a0', 1.38);
+    this.ambientLight = new THREE.HemisphereLight('#fbf6ed', '#d8c2a0', isMobile ? 1.52 : 1.38);
     this.group.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight('#fff0d2', 1.68);
+    this.keyLight = new THREE.DirectionalLight('#fff0d2', isMobile ? 1.78 : 1.68);
     this.keyLight.position.set(6.2, 11.4, 7.2);
     this.keyLight.castShadow = true;
-    const shadowSize = isMobile ? 1024 : 2048;
+    const shadowSize = isMobile ? 768 : 2048;
     this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.keyLight.shadow.camera.near = 1;
     this.keyLight.shadow.camera.far = 30;
@@ -100,7 +102,7 @@ export class StageEnvironment {
     this.group.add(this.keyLight);
 
     // 透过背后木窗洒进来的清澈冬日雪光轮廓灯
-    this.windowFillLight = new THREE.DirectionalLight('#cfe0f7', 0.62);
+    this.windowFillLight = new THREE.DirectionalLight('#cfe0f7', isMobile ? 0.56 : 0.62);
     this.windowFillLight.position.set(-2.5, 6.2, -9.5);
     this.group.add(this.windowFillLight);
 
@@ -109,10 +111,14 @@ export class StageEnvironment {
     this.bookGlowLight.position.set(0, 4.2, 1.2);
     this.group.add(this.bookGlowLight);
 
-    // 窗外烟花绽放时映在窗台和桌面上的柔和彩光反光
-    this.fireworkBounceLight = new THREE.PointLight('#ffd27d', 0, 14, 1.6);
-    this.fireworkBounceLight.position.set(0, 3.8, -5.0);
-    this.group.add(this.fireworkBounceLight);
+    // 窗外烟花绽放时映在窗台和桌面上的柔和彩光反光（手机端由 bookGlowLight 顺带融合，省一盏整屏 PointLight！）
+    if (!isMobile) {
+      this.fireworkBounceLight = new THREE.PointLight('#ffd27d', 0, 14, 1.6);
+      this.fireworkBounceLight.position.set(0, 3.8, -5.0);
+      this.group.add(this.fireworkBounceLight);
+    } else {
+      this.fireworkBounceLight = null;
+    }
 
     // 2. 搭建温馨 3D 圣诞卧室（实木书桌 + 桌旗 + 烛台热可可 + 圣诞糖果/袜子 + 书桌椅 + 卧室床与书架 + 多格木窗 + 窗帘串灯）
     const { candleFlame, candleLight, oakMat, darkOakMat } = this.buildCozyTableAndProps();
@@ -125,13 +131,13 @@ export class StageEnvironment {
     this.buildOutdoorVista();
     this.buildOutdoorPineForest();
 
-    const nearSnow = this.buildOutdoorSnowLayer(isMobile ? 200 : 340, 0.3, -8.6, -5.9, 0.96);
+    const nearSnow = this.buildOutdoorSnowLayer(isMobile ? 120 : 340, 0.3, -8.6, -5.9, 0.96);
     this.nearSnowPoints = nearSnow.points;
     this.nearSnowPositions = nearSnow.positions;
     this.nearSnowSpeeds = nearSnow.speeds;
     this.outdoorGroup.add(this.nearSnowPoints);
 
-    const farSnow = this.buildOutdoorSnowLayer(isMobile ? 140 : 240, 0.19, -11.8, -8.7, 0.82);
+    const farSnow = this.buildOutdoorSnowLayer(isMobile ? 80 : 240, 0.19, -11.8, -8.7, 0.82);
     this.farSnowPoints = farSnow.points;
     this.farSnowPositions = farSnow.positions;
     this.farSnowSpeeds = farSnow.speeds;
@@ -141,7 +147,7 @@ export class StageEnvironment {
     this.outdoorGroup.add(this.fireworks.group);
 
     // 4. 室内温暖烛光中极轻微漂浮的金色浮尘（不含室内雪花！）
-    const dustCount = isMobile ? 28 : 52;
+    const dustCount = isMobile ? 22 : 52;
     const dustPos = new Float32Array(dustCount * 3);
     this.stardustBase = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
@@ -331,7 +337,7 @@ export class StageEnvironment {
   /** 搭建书房实木书桌、亚麻桌旗以及远角烛台与热可可杯（严格避开翻页半径！） */
   private buildCozyTableAndProps(): {
     candleFlame: THREE.Sprite;
-    candleLight: THREE.PointLight;
+    candleLight: THREE.PointLight | null;
     oakMat: THREE.MeshStandardMaterial;
     darkOakMat: THREE.MeshStandardMaterial;
   } {
@@ -359,18 +365,18 @@ export class StageEnvironment {
     const tableTop = new THREE.Mesh(new THREE.BoxGeometry(tableW, topThick, tableD), oakMat);
     tableTop.position.set(0, -0.02 - topThick / 2, tableZCenter);
     tableTop.receiveShadow = true;
-    tableTop.castShadow = true;
+    tableTop.castShadow = !this.isMobile;
     tableGroup.add(tableTop);
 
     // 桌沿倒角木围裙
     const apron = new THREE.Mesh(new THREE.BoxGeometry(tableW - 0.8, 0.42, tableD - 0.8), darkOakMat);
     apron.position.set(0, -0.02 - topThick - 0.21, tableZCenter);
-    apron.castShadow = true;
+    apron.castShadow = !this.isMobile;
     tableGroup.add(apron);
 
     // 四根修长微锥的实木桌腿（落到房间地板 y = -4.6）
     const legH = 4.3;
-    const legGeo = new THREE.CylinderGeometry(0.19, 0.13, legH, 12);
+    const legGeo = new THREE.CylinderGeometry(0.19, 0.13, legH, 10);
     const legOffsets: [number, number][] = [
       [-tableW / 2 + 0.75, tableZCenter - tableD / 2 + 0.75],
       [tableW / 2 - 0.75, tableZCenter - tableD / 2 + 0.75],
@@ -380,7 +386,7 @@ export class StageEnvironment {
     for (const [lx, lz] of legOffsets) {
       const leg = new THREE.Mesh(legGeo, darkOakMat);
       leg.position.set(lx, -0.02 - topThick - legH / 2, lz);
-      leg.castShadow = true;
+      leg.castShadow = !this.isMobile;
       tableGroup.add(leg);
     }
 
@@ -405,15 +411,15 @@ export class StageEnvironment {
       roughness: 0.42,
       metalness: 0.48,
     });
-    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.06, 20), brassMat);
+    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.06, 16), brassMat);
     saucer.position.y = 0.03;
-    saucer.castShadow = true;
+    saucer.castShadow = !this.isMobile;
     const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.21, 0.78, 18),
+      new THREE.CylinderGeometry(0.2, 0.21, 0.78, 14),
       new THREE.MeshStandardMaterial({ color: '#faf2e1', roughness: 0.78 }),
     );
     pillar.position.y = 0.44;
-    pillar.castShadow = true;
+    pillar.castShadow = !this.isMobile;
     candleGroup.add(saucer, pillar);
 
     const flameMat = new THREE.SpriteMaterial({
@@ -429,24 +435,27 @@ export class StageEnvironment {
     candleFlame.scale.set(0.42, 0.56, 1);
     candleGroup.add(candleFlame);
 
-    const candleLight = new THREE.PointLight('#ffbd59', 0.85, 6.5, 1.8);
-    candleLight.position.set(0, 1.15, 0);
-    candleGroup.add(candleLight);
+    let candleLight: THREE.PointLight | null = null;
+    if (!this.isMobile) {
+      candleLight = new THREE.PointLight('#ffbd59', 0.85, 6.5, 1.8);
+      candleLight.position.set(0, 1.15, 0);
+      candleGroup.add(candleLight);
+    }
     tableGroup.add(candleGroup);
 
     // 4. 桌右后远角（x = +5.95, z = -3.35）：暖红色圣诞陶瓷热可可杯 + 柔和袅袅热气
     const mugGroup = new THREE.Group();
     mugGroup.position.set(5.95, -0.02, -3.35);
-    const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.03, 20), darkOakMat);
+    const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.03, 16), darkOakMat);
     coaster.position.y = 0.015;
     const mugMat = new THREE.MeshStandardMaterial({
       color: PALETTE.berryRed,
       roughness: 0.45,
       metalness: 0.05,
     });
-    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.56, 20), mugMat);
+    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.56, 16), mugMat);
     mugBody.position.y = 0.31;
-    mugBody.castShadow = true;
+    mugBody.castShadow = !this.isMobile;
     const cocoaTop = new THREE.Mesh(
       new THREE.CircleGeometry(0.25, 18),
       new THREE.MeshStandardMaterial({ color: '#5c3c28', roughness: 0.6 }),
@@ -613,8 +622,8 @@ export class StageEnvironment {
     const frameDepth = 0.46;
     const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.9, 0.22, 0.95), frameWoodMat);
     sill.position.set(0, winBottomY - 0.06, wallZ + 0.16);
-    sill.receiveShadow = true;
-    sill.castShadow = true;
+    sill.receiveShadow = !this.isMobile;
+    sill.castShadow = !this.isMobile;
 
     const topFrame = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.6, frameThick, frameDepth), frameWoodMat);
     topFrame.position.set(0, winTopY + frameThick / 2 - 0.02, wallZ);
@@ -685,20 +694,20 @@ export class StageEnvironment {
     const buildCurtain = (side: -1 | 1) => {
       const cGroup = new THREE.Group();
       const curtainH = 6.9;
+      const foldGeo = new THREE.CylinderGeometry(0.24, 0.28, curtainH, 8, 1, false);
       // 4 道竖向波浪褶皱柱体组成自然垂坠麻布窗帘
       for (let f = 0; f < 4; f++) {
-        const foldGeo = new THREE.CylinderGeometry(0.24, 0.28, curtainH, 10, 1, false);
         const fold = new THREE.Mesh(foldGeo, curtainMat);
         const xPos = side * (winHalfW - 0.15 + f * 0.34);
         const zOff = (f % 2 === 0 ? 0.06 : -0.04) + 0.34;
         fold.position.set(xPos, winTopY + 0.26 - curtainH / 2, wallZ + zOff);
         fold.scale.set(0.85, 1, 0.55);
-        fold.castShadow = true;
-        fold.receiveShadow = true;
+        fold.castShadow = !this.isMobile;
+        fold.receiveShadow = !this.isMobile;
         cGroup.add(fold);
       }
       // 浆果红丝带窗帘柔和束带（贴合褶皱曲线，细腻精致）
-      const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 18), tiebackMat);
+      const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 14), tiebackMat);
       tie.position.set(side * (winHalfW + 0.38), 1.75, wallZ + 0.35);
       tie.scale.set(1.38, 1, 0.42);
       cGroup.add(tie);
@@ -706,9 +715,14 @@ export class StageEnvironment {
     };
     this.backWallGroup.add(buildCurtain(-1), buildCurtain(1));
 
-    // F. 窗沿顶部垂挂的 3 弧段暖金圣诞小串灯（营造冬夜童话温馨感！）
+    // F. 窗沿顶部垂挂的 3 弧段暖金圣诞小串灯（合批为 3 组 InstancedMesh，零 PBR 损耗！）
     const wireMat = new THREE.LineBasicMaterial({ color: '#7a5f42' });
-    const bulbGeo = new THREE.SphereGeometry(0.062, 8, 8);
+    const bulbGeo = new THREE.SphereGeometry(0.062, 6, 6);
+    const winBulbGroups: TwinkleBulbGroup[] = [0, 1, 2].map((idx) => ({
+      mat: new THREE.MeshBasicMaterial({ color: '#ffdf88' }),
+      phase: idx * 1.9 + 0.4,
+    }));
+    const winBulbCoords: [number, number, number][][] = [[], [], []];
     const segments = [
       [-winHalfW + 0.12, -1.82],
       [-1.82, 1.82],
@@ -727,26 +741,39 @@ export class StageEnvironment {
         pts.push(new THREE.Vector3(x, y, z));
 
         if (i > 0 && i < steps && i % 2 === 0) {
-          const bMat = new THREE.MeshStandardMaterial({
-            color: '#fff6d8',
-            emissive: '#ffca62',
-            emissiveIntensity: 1.15,
-            roughness: 0.25,
-          });
-          const bulb = new THREE.Mesh(bulbGeo, bMat);
-          bulb.position.set(x, y - 0.05, z);
-          this.backWallGroup.add(bulb);
-          this.fairyBulbs.push({ mat: bMat, phase: s * 2.1 + i * 0.65 });
+          winBulbCoords[(s + i / 2) % 3].push([x, y - 0.05, z]);
         }
       }
       const wireGeo = new THREE.BufferGeometry().setFromPoints(pts);
       this.backWallGroup.add(new THREE.Line(wireGeo, wireMat));
     }
+    const dummy = new THREE.Object3D();
+    for (let g = 0; g < 3; g++) {
+      const list = winBulbCoords[g];
+      if (list.length === 0) continue;
+      const inst = new THREE.InstancedMesh(bulbGeo, winBulbGroups[g].mat, list.length);
+      for (let i = 0; i < list.length; i++) {
+        dummy.position.set(list[i][0], list[i][1], list[i][2]);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      this.backWallGroup.add(inst);
+      this.fairyBulbs.push(winBulbGroups[g]);
+    }
 
     this.group.add(this.backWallGroup);
 
     // G. 装配温馨圣诞卧室家具与桌面圣诞小物（拐杖糖、圣诞袜、书桌椅、卧室大床、扶手椅、书架、窗顶松枝花环带与墙面花环）
-    const bedroom = buildChristmasBedroomDecor(oakMat, darkOakMat, wallZ, winHalfW, winBottomY, winTopY);
+    const bedroom = buildChristmasBedroomDecor(
+      oakMat,
+      darkOakMat,
+      wallZ,
+      winHalfW,
+      winBottomY,
+      winTopY,
+      this.isMobile,
+    );
     this.group.add(bedroom.group);
     this.backWallGroup.add(bedroom.windowWallExtras);
     this.ownedTextures.push(...bedroom.textures);
@@ -939,7 +966,11 @@ export class StageEnvironment {
     // 窗外圣诞烟花与窗台柔和烟花反光；窗外保持深邃圣诞夜空（最后一页略微更深邃静谧衬托烟花！）
     this.fireworks.update(dt, elapsed);
     const fwGlow = this.fireworks.getGlowIntensity();
-    this.fireworkBounceLight.intensity = fwGlow * 1.55;
+    if (this.fireworkBounceLight) {
+      this.fireworkBounceLight.intensity = fwGlow * 1.55;
+    } else if (fwGlow > 0.01) {
+      this.bookGlowLight.intensity += fwGlow * 0.45;
+    }
 
     const targetNight = this.fireworksEnabled ? 1 : 0;
     this.nightSkyBlend += (targetNight - this.nightSkyBlend) * Math.min(1, dt * 1.8);
@@ -950,15 +981,22 @@ export class StageEnvironment {
       this.vistaMat.color.setRGB(Math.min(1, r), Math.min(1, g), Math.min(1, b));
     }
 
-    // 窗沿暖金小串灯呼吸闪烁
+    // 窗沿与全屋暖金小串灯呼吸闪烁（仅更新 6 个共享基础材质，零 PBR 耗时！）
     for (const b of this.fairyBulbs) {
-      b.mat.emissiveIntensity = 0.95 + Math.sin(elapsed * 2.6 + b.phase) * 0.35 + fwGlow * 0.3;
+      const pulse = 0.84 + Math.sin(elapsed * 2.6 + b.phase) * 0.16 + fwGlow * 0.14;
+      b.mat.color.setRGB(
+        Math.min(1, 1.0 * pulse),
+        Math.min(1, 0.88 * pulse),
+        Math.min(1, 0.54 * pulse),
+      );
     }
 
     // 桌面远角小烛火摇曳 + 热可可袅袅轻烟
     const flicker = 0.92 + Math.sin(elapsed * 7.8) * 0.05 + Math.sin(elapsed * 13.4) * 0.03;
     this.candleFlame.scale.set(0.4 * flicker, 0.54 * (1.03 - (flicker - 0.92)), 1);
-    this.candleLight.intensity = 0.85 * flicker;
+    if (this.candleLight) {
+      this.candleLight.intensity = 0.85 * flicker;
+    }
 
     for (const puff of this.cocoaSteam) {
       const cycle = ((elapsed * 0.36 + (puff.userData.phase as number)) % 2.4) / 2.4;

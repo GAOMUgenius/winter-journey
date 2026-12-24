@@ -3,6 +3,15 @@ import { PALETTE } from './PaperMaterials';
 
 const loader = new THREE.TextureLoader();
 
+/** 统一判断移动端/触控设备，用于自适应贴图显存与渲染降载 */
+export function isMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const smallViewport = Math.min(window.innerWidth, window.innerHeight) < 768;
+  const coarsePointer =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return smallViewport || coarsePointer || 'ontouchstart' in window;
+}
+
 /**
  * 将站内静态资源路径（如 `/assets/...`）统一解析为兼容根路径与 GitHub Pages 子路径的 URL
  */
@@ -19,12 +28,13 @@ export function resolvePublicUrl(url: string): string {
 export function loadWatercolorTexture(url: string): THREE.Texture {
   const tex = loader.load(resolvePublicUrl(url));
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = isMobileDevice() ? 1 : 4;
   return tex;
 }
 
 /**
  * 加载整页手绘水彩底图（CanvasTexture 包装，图片异步到达后自动叠加纤细章节印刷字并刷新 GPU）
+ * 手机端自动按 0.75× 渲染离屏画布（768×988），节省约 44% 显存且保持文字排版坐标 100% 一致
  */
 export function createPaintedPageTexture(
   imageUrl: string,
@@ -32,10 +42,15 @@ export function createPaintedPageTexture(
   width = 1024,
   height = 1316,
 ): THREE.CanvasTexture {
+  const mobile = isMobileDevice();
+  const resScale = mobile ? 0.75 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(width * resScale);
+  canvas.height = Math.round(height * resScale);
   const ctx = canvas.getContext('2d')!;
+  if (resScale !== 1) {
+    ctx.scale(resScale, resScale);
+  }
 
   // 初始暖米冷压纸底色（加载完成前绝不闪黑）
   ctx.fillStyle = PALETTE.paperIvory;
@@ -44,7 +59,7 @@ export function createPaintedPageTexture(
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = mobile ? 1 : 4;
 
   const img = new Image();
   img.crossOrigin = 'anonymous';

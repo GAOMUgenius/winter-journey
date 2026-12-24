@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AudioEngine, AudioMotif } from '../audio/AudioEngine';
+import { isMobileDevice } from './ArtLoader';
 import { BookSpine } from './BookSpine';
 import { BookStateMachine } from './BookStateMachine';
 import { BACK_COVER_CAMERA_PRESET, CameraRig, COVER_CAMERA_PRESET } from './CameraRig';
@@ -67,20 +68,22 @@ export class BookApp {
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    const isMobile = Math.min(width, height) < 700 || 'ontouchstart' in window;
+    const isMobile = isMobileDevice();
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: isMobile ? 'default' : 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 手机端按 1.35x 渲染（较 2x 减少约 55% 片元像素，高 PPI 手机上肉眼几乎无差却顺滑翻倍）
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.35 : 2));
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // 手机端采用更轻快的 PCFShadowMap 替代 9 采样软阴影，大幅降低阴影带宽消耗
+    this.renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
     // 场景与 360° 温馨童话书房舞台

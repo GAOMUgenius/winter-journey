@@ -1,9 +1,10 @@
-import { resolvePublicUrl } from './ArtLoader';
+import { isMobileDevice, resolvePublicUrl } from './ArtLoader';
 
 /**
- * 立体书全量核心水彩贴图清单（共约 4.5 MB，并发预热后整本书每页翻页均零白屏、零闪烁）
+ * 第一批关键贴图（封面、封底、窗景 + 前两跨页）：手机端优先加载完这一批即刻拆礼盒入场，
+ * 后三跨页在用户欣赏封面时后台低并发静默预热，兼顾进场速度与零内存飙升！
  */
-const BOOK_IMAGE_ASSETS: readonly string[] = [
+const CRITICAL_BOOK_ASSETS: readonly string[] = [
   // 封面、封底与窗外冬夜背景（最高优先）
   '/assets/cover/front.webp',
   '/assets/cover/back.webp',
@@ -41,6 +42,9 @@ const BOOK_IMAGE_ASSETS: readonly string[] = [
   '/assets/props/ski-signpost.back.webp',
   '/assets/props/ski-gondola.front.webp',
   '/assets/props/ski-gondola.back.webp',
+];
+
+const DEFERRED_BOOK_ASSETS: readonly string[] = [
   // 第三跨页：雪人木屋
   '/assets/spreads/02-snowman/left.webp',
   '/assets/spreads/02-snowman/right.webp',
@@ -86,10 +90,7 @@ export interface PreloadState {
   done: boolean;
 }
 
-// 保持轻微引用防止刚解码的贴图在翻页前被浏览器立即回收
-const preloadedImages: HTMLImageElement[] = [];
-
-function preloadImage(url: string): Promise<void> {
+function preloadImage(url: string, decodeOnLoad: boolean): Promise<void> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -103,8 +104,7 @@ function preloadImage(url: string): Promise<void> {
     const timer = window.setTimeout(finish, 8000);
     img.onload = () => {
       window.clearTimeout(timer);
-      preloadedImages.push(img);
-      if (typeof img.decode === 'function') {
+      if (decodeOnLoad && typeof img.decode === 'function') {
         img.decode().catch(() => {}).finally(finish);
       } else {
         finish();
@@ -158,13 +158,20 @@ function warmBgmMetadata(timeoutMs: number): Promise<void> {
 }
 
 /**
- * 真实预加载整本立体书的所有水彩图像、字体与背景音乐元数据，并按并发池持续回报进度
+ * 真实预加载立体书水彩图像、字体与背景音乐清单：
+ * - 桌面端并发 6 路预热全量 62 张 WebP；
+ * - 手机端并发 3 路优先预热封面与前两跨页（不卡主线程且不滞留 JS 大图内存），
+ *   进场后再低并发后台静默预热后三跨页，兼顾开屏速度与流畅度！
  */
 export function preloadBookAssets(
   onProgress: (state: PreloadState) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const total = BOOK_IMAGE_ASSETS.length + 2; // +1 字体 +1 音频元数据
+  const mobile = isMobileDevice();
+  const eagerList = mobile
+    ? [...CRITICAL_BOOK_ASSETS]
+    : [...CRITICAL_BOOK_ASSETS, ...DEFERRED_BOOK_ASSETS];
+  const total = eagerList.length + 2; // +1 字体 +1 音频清单
   let loaded = 0;
 
   const emit = () => {
@@ -184,25 +191,36 @@ export function preloadBookAssets(
     emit();
   };
 
-  // 以 6 并发池加载所有手绘水彩 WebP，既快又让进度条顺滑递增
-  const queue = [...BOOK_IMAGE_ASSETS];
-  const CONCURRENCY = 6;
-  const workers = Array.from({ length: CONCURRENCY }, async () => {
+  const queue = [...eagerList];
+  const concurrency = mobile ? 3 : 6;
+  const workers = Array.from({ length: concurrency }, async () => {
     while (queue.length > 0 && !signal?.aborted) {
       const nextUrl = queue.shift();
       if (!nextUrl) break;
-      await preloadImage(nextUrl);
+      await preloadImage(nextUrl, !mobile);
       bump();
     }
   });
 
-  const fontTask = waitFontsWithTimeout(1600).then(bump);
-  const bgmTask = warmBgmMetadata(2000).then(bump);
+  const fontTask = waitFontsWithTimeout(mobile ? 1100 : 1600).then(bump);
+  const bgmTask = warmBgmMetadata(1600).then(bump);
 
   return Promise.all([...workers, fontTask, bgmTask]).then(() => {
     if (!signal?.aborted) {
       loaded = total;
       emit();
+      // 手机端：进场后再后台低并发把后三跨页缓存在 HTTP Cache 里，丝毫不阻塞首屏与动画！
+      if (mobile) {
+        const bgQueue = [...DEFERRED_BOOK_ASSETS];
+        const runBg = async () => {
+          while (bgQueue.length > 0 && !signal?.aborted) {
+            const url = bgQueue.shift();
+            if (!url) break;
+            await preloadImage(url, false);
+          }
+        };
+        void Promise.all([runBg(), runBg()]);
+      }
     }
   });
 }

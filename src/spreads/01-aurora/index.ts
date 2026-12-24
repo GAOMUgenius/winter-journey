@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { createPaintedPageTexture, loadDieCutPair, loadWatercolorTexture } from '../../engine/ArtLoader';
 import { InteractiveWidget } from '../../engine/InputArbiter';
-import { PALETTE } from '../../engine/PaperMaterials';
 import { AuroraRibbon } from '../../primitives/AuroraRibbon';
 import { LayerCard } from '../../primitives/LayerCard';
 import { VolvelleWidget } from '../../primitives/PaperWidgets';
@@ -334,30 +333,15 @@ export const auroraSpread: SpreadDefinition = {
       });
     }
 
-    // 9. 流星特效
-    const meteorGroup = new THREE.Group();
-    const meteorMat = new THREE.MeshBasicMaterial({
-      color: PALETTE.candleGold,
-      transparent: true,
-      opacity: 0,
-    });
-    const meteorMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.048, 0.95, 6), meteorMat);
-    meteorMesh.rotation.z = Math.PI * 0.36;
-    meteorGroup.add(meteorMesh);
-    meteorGroup.position.set(-2.2, 2.75, -0.9);
-    group.add(meteorGroup);
-
-    let meteorProgress = 1;
     let lastWheelStep = 0;
 
-    // 10. 手绘复古水彩旋转星盘（VolvelleWidget）
+    // 9. 手绘复古水彩旋转星盘（VolvelleWidget）
     const volvelle = new VolvelleWidget(
       (angleRad) => {
         aurora.setColorShift(angleRad * 0.65);
         const step = Math.floor(Math.abs(angleRad) / 0.85);
         if (step !== lastWheelStep) {
           lastWheelStep = step;
-          meteorProgress = 0;
           starCards.forEach((s) => s.nudge());
         }
       },
@@ -369,7 +353,7 @@ export const auroraSpread: SpreadDefinition = {
     group.add(volvelle.group);
     widgets.unshift(volvelle);
 
-    // 11. 主角小红花与弯月轻点微互动
+    // 10. 主角小红花与弯月轻点微互动
     widgets.push(
       {
         id: 'aurora-kitty',
@@ -391,7 +375,6 @@ export const auroraSpread: SpreadDefinition = {
         cursor: 'pointer',
         onClick: () => {
           cardMoon.hop();
-          meteorProgress = 0;
           starCards.forEach((s) => s.nudge());
           ctx.bus.playChime(6);
           ctx.bus.celebrate(0.5);
@@ -410,18 +393,6 @@ export const auroraSpread: SpreadDefinition = {
           prim.updateFold(kin, dt, elapsed);
         }
         volvelle.update(kin, dt, elapsed);
-
-        if (meteorProgress < 1) {
-          meteorProgress = Math.min(1, meteorProgress + dt * 1.35);
-          meteorGroup.position.set(
-            THREE.MathUtils.lerp(-2.6, 2.4, meteorProgress),
-            THREE.MathUtils.lerp(3.2, 1.9, meteorProgress),
-            -0.8,
-          );
-          meteorMat.opacity = Math.sin(meteorProgress * Math.PI) * kin.openProgress;
-        } else {
-          meteorMat.opacity = 0;
-        }
       },
       triggerPrimaryAction() {
         volvelle.onClick();
@@ -434,8 +405,6 @@ export const auroraSpread: SpreadDefinition = {
         volvelle.dispose();
         leftPageTexture.dispose();
         rightPageTexture.dispose();
-        meteorMesh.geometry.dispose();
-        meteorMat.dispose();
       },
     };
   },

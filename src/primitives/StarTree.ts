@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadWatercolorTexture } from '../engine/ArtLoader';
+import { isMobileDevice, loadWatercolorTexture } from '../engine/ArtLoader';
 import { createPaperMaterial, PALETTE } from '../engine/PaperMaterials';
 import { SpreadKinematics } from '../spreads/types';
 import { computeWedgeFold, PopUpPrimitive, XRayHelper } from './PopUpPrimitive';
@@ -8,7 +8,7 @@ interface TreeFin {
   pivot: THREE.Group;
   targetAzimuth: number;
   flatAzimuth: number;
-  bulbs: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; orderIndex: number }[];
+  bulbs: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; orderIndex: number }[];
   ornamentMesh: THREE.Mesh;
   ornamentMat: THREE.MeshStandardMaterial;
   ornamentIndex: number;
@@ -34,7 +34,8 @@ export class StarTreeMechanism implements PopUpPrimitive {
   private readonly starPlateB: THREE.Mesh;
   private readonly starMat: THREE.MeshStandardMaterial;
   private readonly starGlowLight: THREE.PointLight;
-  private readonly treeWarmLight: THREE.PointLight;
+  private readonly treeWarmLight: THREE.PointLight | null;
+  private readonly isMobile = isMobileDevice();
   private readonly xray: XRayHelper;
   private readonly finTexture: THREE.Texture;
   private readonly starTexture: THREE.Texture;
@@ -109,6 +110,9 @@ export class StarTreeMechanism implements PopUpPrimitive {
       -Math.PI / 8,      // -22.5° → 折向 -π/2 (+Z)
     ];
 
+    const sharedBulbGeo = new THREE.SphereGeometry(0.052, 6, 6);
+    const sharedOrnGeo = new THREE.SphereGeometry(0.125, 12, 10);
+
     for (let i = 0; i < finCount; i++) {
       const targetAz = finAngles[i];
       const flatAz = targetAz >= 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -121,19 +125,14 @@ export class StarTreeMechanism implements PopUpPrimitive {
       finMesh.receiveShadow = true;
       pivot.add(finMesh);
 
-      // 每片松枝边缘挂 5 颗螺旋灯珠（共 40 颗！随树叶一同折叠，展开后组成完美上升金色螺旋）
+      // 每片松枝边缘挂 5 颗螺旋灯珠（共 40 颗！共享单一球体与轻量化自发光基础材质，手机端零 PBR 负担）
       const bulbs: TreeFin['bulbs'] = [];
       for (let tier = 0; tier < 5; tier++) {
         const t = (tier + 0.15 + (i / finCount) * 0.18) / 5.15;
         const y = 0.42 + t * (this.treeHeight - 0.58);
         const r = this.finMaxRadius * (1 - t * 0.82) * 0.84;
-        const bulbMat = new THREE.MeshStandardMaterial({
-          color: '#fff6d8',
-          emissive: PALETTE.candleGold,
-          emissiveIntensity: 0.3,
-          roughness: 0.25,
-        });
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), bulbMat);
+        const bulbMat = new THREE.MeshBasicMaterial({ color: '#c8a968' });
+        const bulb = new THREE.Mesh(sharedBulbGeo, bulbMat);
         bulb.position.set(r, y, tier % 2 === 0 ? 0.045 : -0.045);
         pivot.add(bulb);
         // 螺旋点亮顺序：从树顶 (tier=4) 顺着螺旋流淌到树底 (tier=0)
@@ -152,9 +151,9 @@ export class StarTreeMechanism implements PopUpPrimitive {
         roughness: 0.42,
         metalness: 0.22,
       });
-      const ornMesh = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), ornMat);
+      const ornMesh = new THREE.Mesh(sharedOrnGeo, ornMat);
       ornMesh.position.set(ornR, ornY, 0.02);
-      ornMesh.castShadow = true;
+      ornMesh.castShadow = !this.isMobile;
       ornMesh.name = `TreeOrnament_${i}`;
       pivot.add(ornMesh);
       this.ornamentHitMeshes.push({ mesh: ornMesh, index: i });
@@ -202,14 +201,18 @@ export class StarTreeMechanism implements PopUpPrimitive {
     this.starTopperHit.add(this.starPlateA, this.starPlateB);
     this.treeRoot.add(this.starTopperHit);
 
-    // 4. 树顶与树心暖光点光源
+    // 4. 树顶与树心暖光点光源（手机端合并为 1 盏树顶暖光以减少片元光照开销）
     this.starGlowLight = new THREE.PointLight(PALETTE.warmGlow, 0.9, 8.5, 1.5);
     this.starGlowLight.position.set(0, this.treeHeight + 0.35, 0);
     this.treeRoot.add(this.starGlowLight);
 
-    this.treeWarmLight = new THREE.PointLight('#ffca6b', 0.6, 7.5, 1.6);
-    this.treeWarmLight.position.set(0, 1.85, 0.55);
-    this.treeRoot.add(this.treeWarmLight);
+    if (!this.isMobile) {
+      this.treeWarmLight = new THREE.PointLight('#ffca6b', 0.6, 7.5, 1.6);
+      this.treeWarmLight.position.set(0, 1.85, 0.55);
+      this.treeRoot.add(this.treeWarmLight);
+    } else {
+      this.treeWarmLight = null;
+    }
 
     this.xray = new XRayHelper(this.treeRoot, hingeCoords, PALETTE.pineLight);
   }
@@ -239,7 +242,7 @@ export class StarTreeMechanism implements PopUpPrimitive {
     this.treeRoot.visible = wf.visible;
     if (!wf.visible) {
       this.starGlowLight.intensity = 0;
-      this.treeWarmLight.intensity = 0;
+      if (this.treeWarmLight) this.treeWarmLight.intensity = 0;
       this.starSpinAngle = 0;
       return;
     }
@@ -267,8 +270,9 @@ export class StarTreeMechanism implements PopUpPrimitive {
       for (const b of fin.bulbs) {
         const threshold = b.orderIndex / 40;
         const litFactor = THREE.MathUtils.smoothstep(this.litProgress * 1.18, threshold, threshold + 0.14);
-        const twinkle = 0.78 + 0.22 * Math.sin(elapsed * 4.2 + b.orderIndex * 0.7);
-        b.mat.emissiveIntensity = (0.28 + litFactor * 2.15) * twinkle * wf.p;
+        const twinkle = 0.8 + 0.2 * Math.sin(elapsed * 4.2 + b.orderIndex * 0.7);
+        const lum = Math.min(1, (0.58 + litFactor * 0.42) * twinkle * Math.max(0.35, wf.p));
+        b.mat.color.setRGB(lum, lum * (0.86 + litFactor * 0.1), lum * (0.52 + litFactor * 0.24));
         b.mesh.scale.setScalar(0.82 + litFactor * 0.36);
       }
 
@@ -295,8 +299,11 @@ export class StarTreeMechanism implements PopUpPrimitive {
     this.starTopperHit.scale.setScalar(Math.max(0.02, heightScale) * (1 + this.litProgress * 0.14));
     this.starMat.emissiveIntensity = (0.28 + this.litProgress * 0.95) * starBreath * wf.p;
 
-    this.starGlowLight.intensity = (0.75 + this.litProgress * 2.3) * starBreath * wf.p * heightScale;
-    this.treeWarmLight.intensity = (0.45 + this.litProgress * 1.6) * wf.p * heightScale;
+    const starMult = this.isMobile ? 1.25 : 1.0;
+    this.starGlowLight.intensity = (0.75 + this.litProgress * 2.3) * starMult * starBreath * wf.p * heightScale;
+    if (this.treeWarmLight) {
+      this.treeWarmLight.intensity = (0.45 + this.litProgress * 1.6) * wf.p * heightScale;
+    }
   }
 
   setXRayMode(enabled: boolean): void {

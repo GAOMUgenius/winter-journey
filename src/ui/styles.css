@@ -404,6 +404,44 @@ body,
   .dot-btn.current .dot-name {
     display: inline;
   }
+  .nav-strip {
+    width: 100%;
+    max-width: 100%;
+    gap: 4px;
+    padding: 5px 6px;
+  }
+  .nav-arrow {
+    padding: 6px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bookmark-dots {
+    gap: 2px;
+    min-width: 0;
+  }
+  .dot-btn {
+    padding: 4px 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dot-btn.current {
+    padding: 4px 8px;
+  }
+}
+
+/* 手机/平板触控端关闭叠在 60fps WebGL 画布上的实时毛玻璃模糊（消除每帧 6 次全屏回读模糊，帧率骤升！） */
+@media (max-width: 768px), (pointer: coarse) {
+  .brand-badge,
+  .icon-btn,
+  .wish-toast,
+  .cover-cta,
+  .caption-card,
+  .nav-strip {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(252, 248, 240, 0.94);
+  }
 }
 
 /* ==========================================================================
