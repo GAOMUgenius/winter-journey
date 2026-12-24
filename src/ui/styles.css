@@ -624,12 +624,14 @@ body,
 
 .progress-fill {
   position: relative;
+  /* 与拐杖糖同帧严格同步，零 transition 滞后；末端探入棍心下方 +5px，杜绝任何空隙 */
+  max-width: 100%;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #b54544 0%, #cd6152 54%, #dfa64c 100%);
   box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.55);
   overflow: hidden;
-  transition: width 0.06s linear;
+  will-change: width;
 }
 
 /* 温和流动的薄荷红金斜纹水彩微光 */
@@ -666,12 +668,12 @@ body,
   pointer-events: none;
 }
 
-/* 进度条头部：摇摇晃晃的圣诞拐杖糖 + 星光尾迹（精准锚定在条头高度，绝不挡住小红花脸蛋） */
+/* 进度条头部：摇摇晃晃的圣诞拐杖糖 + 星光尾迹（按棍身精准中心 37.1% 锁定在进度条前端！） */
 .candy-cane-rider {
   position: absolute;
   bottom: -4px;
   z-index: 9;
-  transform: translateX(-44%);
+  transform: translateX(-37.1%);
   pointer-events: none;
   will-change: left;
 }
@@ -680,7 +682,7 @@ body,
   display: block;
   height: 64px;
   width: auto;
-  transform-origin: 36% 94%;
+  transform-origin: 37.1% 92%;
   filter: drop-shadow(0 4px 7px rgba(78, 52, 30, 0.24));
   animation: candyCaneWiggle 0.88s ease-in-out infinite;
 }

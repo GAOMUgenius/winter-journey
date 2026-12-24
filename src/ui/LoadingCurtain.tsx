@@ -144,10 +144,12 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({
       if (phaseRef.current !== 'loading') return;
 
       const elapsed = (now - startTime) / 1000;
-      // 目标值：真实进度尚未全部完成前最高停在 0.96，等所有贴图+3D首帧都就绪后冲刺到 1.0
+      // 冷启动网络连接握手期给一点温和起步推进（最高 12%），避免前几百毫秒原地不动；
+      // 真实进度未全部完成前最高停在 96%，等所有贴图+3D首帧都就绪后丝滑冲刺到 100%
+      const warmupFloor = Math.min(0.12, elapsed * 0.11);
       const target = readyRef.current
         ? 1
-        : Math.min(0.96, realProgressRef.current * 0.96);
+        : Math.min(0.96, Math.max(warmupFloor, realProgressRef.current * 0.96));
 
       // 柔和速度上限：哪怕本地秒开，也留出 ~1.65s 让小红花扒进度条与摇晃拐杖糖顺滑走完全程
       const maxGlideRate = elapsed < 1.35 ? 0.56 : 1.15;
@@ -209,7 +211,7 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({
   if (phase === 'done') return null;
 
   const pct = Math.round(displayProgress * 100);
-  const clampedFillPct = Math.max(3, Math.min(100, displayProgress * 100));
+  const clampedFillPct = Math.max(4, Math.min(100, displayProgress * 100));
   // 小红花随着拐杖糖从左向右前进，微微歪头好奇张望（-4.2° → +4.2°）
   const kittyGazeDeg = ((displayProgress - 0.5) * 8.4).toFixed(2);
   const caption = getLoadingCaption(pct, phase);
@@ -272,12 +274,12 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({
             />
           </div>
 
-          {/* 暖羊皮纸水彩进度条轨道 */}
+          {/* 暖羊皮纸水彩进度条轨道：红金条与摇晃拐杖糖同帧使用相同百分比，0 延迟严丝合缝 */}
           <div className="progress-track-wrap">
             <div className="progress-track">
               <div
                 className="progress-fill"
-                style={{ width: `${clampedFillPct}%` }}
+                style={{ width: `calc(${clampedFillPct.toFixed(2)}% + 5px)` }}
               >
                 <span className="progress-shimmer" />
               </div>
@@ -289,7 +291,7 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({
             {/* 进度条头部：摇摇晃晃的手绘水彩圣诞拐杖糖 + 尾迹星光 */}
             <div
               className="candy-cane-rider"
-              style={{ left: `${clampedFillPct}%` }}
+              style={{ left: `${clampedFillPct.toFixed(2)}%` }}
             >
               <span className="cane-sparkle s1" aria-hidden="true">✦</span>
               <span className="cane-sparkle s2" aria-hidden="true">✧</span>
